@@ -4,3 +4,5 @@
 - [x] Crear enlace estático 29-N, metadatos y botón Compartir.
 - [x] Adaptar candidaturas y comparaciones oficiales de 2023.
 - [x] Verificar respuesta HTML, navegación, compartir y pruebas.
+- [x] Añadir el feed real de la jornada al bloque y a la cinta, con fuentes enlazadas.
+- [x] Corregir horarios de publicación de participación y verificar a 1280 y 390 px.

@@ -6,3 +6,4 @@
 - The electoral share entry is static `public/29n/index.html` with a React redirect fallback; keep its metadata aligned with election-night Helmet tags so non-JavaScript crawlers receive the electoral preview.
 - Keep current party keys intact in historical projections; apply historical family equivalence only through shared comparison helpers to avoid attributing an old coalition's seats to an individual successor.
 - Election-night visit telemetry lives in `Visitas29N`: use only the existing ping/totals RPCs, a tab-scoped session ID and visibility-gated heartbeats; exclude local and Lovable preview hosts so verification cannot inflate real visits.
+- Load the public election-day feed once through `useFeedJornada29N`, polling its existing RPC every minute and sharing the result between the journal and ticker; hide it on failure so both surfaces stay consistent without invented fallback data.

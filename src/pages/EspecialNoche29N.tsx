@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
 import { Visitas29N } from "@/components/especiales/Visitas29N";
+import { FeedJornada29N, FuentesJornada, ordenarTitulares, useFeedJornada29N, type TitularJornada } from "@/components/especiales/FeedJornada29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
 import { HistoricoElectoral, ChipsHistoricos, FaroHistorial } from "@/components/especiales/HistoricoElectoral";
@@ -127,7 +128,7 @@ function Section({ id, title, kicker, children }: { id: string; title: string; k
   );
 }
 
-const SIN_DATOS = "Sin datos todavía. El Ministerio del Interior difunde los primeros resultados oficiales a partir de las 21:00 del domingo 29, al cerrar los colegios en Canarias; los avances de participación, a las 14:00 y a las 18:00.";
+const SIN_DATOS = "Sin datos todavía. El Ministerio del Interior difunde los primeros resultados oficiales a partir de las 21:00 del domingo 29, al cerrar los colegios en Canarias; los avances de participación, a las 14:30 y a las 18:30.";
 function SinDatos({ view, historico }: { view: (typeof VIEWS)[number]; historico: Historico | null }) {
   const r23 = resultado2023(historico);
   const filas = (r23?.partidos ?? []).filter(p => (p.escanos ?? 0) > 0);
@@ -184,7 +185,7 @@ function CuentaAtras({ panel, name, go }: { panel: Panel | null; name: (k: strin
         <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 17 }}>Primeros resultados oficiales: domingo 29, 21:00 hora peninsular, cuando cierran los colegios en Canarias. En la Península los colegios cierran a las 20:00.</p>
         {peninsulaCerrada(ahora) && <p className="mt-2 font-bold" style={{ fontFamily: SANS, color: C.ochre }}>Colegios cerrados en la Península; Interior difunde los primeros datos a las 21:00</p>}
       </> : <div className="elec-cd-big" style={{ fontSize: "clamp(22px,4vw,36px)" }}>Escrutinio en marcha: esperando los primeros datos oficiales</div>}
-      <p className="mt-2 text-xs" style={{ fontFamily: SANS, color: C.muted, letterSpacing: ".04em" }}>14:00 primer avance de participación · 18:00 segundo avance · 20:00 cierran los colegios en la Península · 21:00 cierran en Canarias, primeros resultados y se abre el pronóstico sellado</p>
+      <p className="mt-2 text-xs" style={{ fontFamily: SANS, color: C.muted, letterSpacing: ".04em" }}>14:30 primer avance de participación (hasta las 14:00) · 18:30 segundo avance (hasta las 18:00) · 20:00 cierran los colegios en la Península · 21:00 cierran en Canarias, primeros resultados y se abre el pronóstico sellado</p>
     </div>;
   }
   const K = panel.concluyente;
@@ -203,6 +204,7 @@ function CuentaAtras({ panel, name, go }: { panel: Panel | null; name: (k: strin
 }
 
 export default function EspecialNoche29N() {
+  const feed = useFeedJornada29N();
   const [historicoOficial, setHistoricoOficial] = useState<Historico | null>(null);
   const [provinciaHistoria, setProvinciaHistoria] = useState("28");
   useEffect(() => { let alive = true; loadHistorico().then(h => { if (alive) setHistoricoOficial(h); }); return () => { alive = false; }; }, []);
@@ -381,10 +383,12 @@ export default function EspecialNoche29N() {
   const curView = panel?.vacio && !vistaHistorica ? VIEWS[0] : VIEWS.find(v => v.id === view) ?? VIEWS[0];
   for (const id of ["historia", "mapa-historico", "provincia-historia"]) viewHas[id] = !!historicoOficial;
   const realPills = panel?.vacio ? [] : pastillas;
-  const esHist = realPills.length === 0 && (titularesHist?.titulares.length ?? 0) > 0;
-  const showPills: Pastilla[] = esHist ? titularesHist!.titulares.map((t, i) => ({ ts: "", clave: `hist-${i}`, tipo: "inicio", texto: t.texto, ancla: t.ancla, prioridad: 1, partido: null, escrutado: 0 })) : realPills;
-  const abrirPill = (p: Pastilla) => esHist ? openView(viewFor(p.ancla)) : navigatePill(p);
-  const horaPill = (p: Pastilla) => esHist ? "HISTÓRICO" : madrid(p.ts);
+  type TitularCinta = Pastilla & { origen?: "feed" | "historico"; jornada?: TitularJornada };
+  const historicas: TitularCinta[] = (titularesHist?.titulares ?? []).map((t, i) => ({ ts: "", clave: `hist-${i}`, tipo: "inicio", texto: t.texto, ancla: t.ancla, prioridad: 1, partido: null, escrutado: 0, origen: "historico" }));
+  const jornadaPills: TitularCinta[] = feed.map(t => ({ ts: t.hora, clave: `feed-${t.id}`, tipo: "inicio", texto: t.titular, ancla: "", prioridad: 1, partido: null, escrutado: 0, origen: "feed", jornada: t }));
+  const showPills = ordenarTitulares<TitularCinta>(realPills, jornadaPills, historicas);
+  const abrirPill = (p: TitularCinta) => p.origen === "historico" ? openView(viewFor(p.ancla)) : navigatePill(p);
+  const horaPill = (p: TitularCinta) => p.origen === "historico" ? "HISTÓRICO" : madrid(p.ts);
   const pillIdx = showPills.length ? tick % showPills.length : 0;
   const curPill = showPills[pillIdx];
   const viewCss = `.elec-page .elec-views > [data-sec] { display:none; } ${curView.secs.map((sec, i) => `.elec-page .elec-views > [data-sec="${sec}"] { display:block; order:${i + 1}; }`).join(" ")}`;
@@ -507,6 +511,17 @@ export default function EspecialNoche29N() {
           .elec-page .elec-cinta-lab { font:700 12px var(--sans); letter-spacing:.08em; white-space:nowrap; flex-shrink:0; display:flex; align-items:center; }
           .elec-page .elec-cinta-txt { flex:1; min-width:0; font:19px/1.3 var(--serif); }
           .elec-page .elec-cinta-txt button { display:block; width:100%; color:var(--paper); }
+          .elec-page .elec-cinta-txt a { display:block; width:100%; text-decoration:none; }
+          .elec-page .elec-cinta-medios { font:400 11px/1.4 var(--sans); }
+          .elec-page .elec-jornada { max-width:1180px; margin:16px auto 0; padding:22px 18px; border-top:2px solid var(--ink); }
+          .elec-page .elec-jornada-lista { list-style:none; padding:0; margin:14px 0; }
+          .elec-page .elec-jornada-lista li { display:grid; grid-template-columns:48px minmax(0,1fr); gap:14px; padding:14px 0; border-top:1px solid var(--hair); }
+          .elec-page .elec-jornada-hora { font:600 13px/1.6 var(--sans); color:var(--muted); font-variant-numeric:tabular-nums; }
+          .elec-page .elec-jornada-titular { font:400 20px/1.35 var(--serif); margin:0 0 6px; overflow-wrap:anywhere; }
+          .elec-page .elec-jornada-fuentes { font:400 12px/1.6 var(--sans); }
+          .elec-page .elec-jornada-cotejo { display:block; font:600 11px/1.6 var(--sans); color:var(--ok); margin-top:3px; }
+          .elec-page .elec-jornada-pie { font:400 11px/1.6 var(--sans); color:var(--muted); margin-top:16px; }
+          .elec-page .elec-jornada-mas { font:600 13px var(--sans); color:var(--ink); border-radius:0; }
           .elec-page .elec-cinta-hora.block { display:block; margin:0 0 2px; line-height:1.2; }
           .elec-page .elec-cinta-t { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font:19px/1.3 var(--serif); color:var(--paper); }
           .elec-page .elec-top2 { width:100vw; margin-left:calc(50% - 50vw); }
@@ -560,11 +575,12 @@ export default function EspecialNoche29N() {
         <CuentaAtras panel={panel} name={k => byK[k]?.nombre ?? k} go={go} />
         <Compartir29N />
         <Visitas29N />
+        <FeedJornada29N feed={feed} />
         <div ref={cintaRef} className="elec-cinta" onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }} onTouchStart={() => { paused.current = true; }} onTouchEnd={() => { paused.current = false; touchUntil.current = Date.now() + 10_000; }} onFocusCapture={() => { paused.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) paused.current = false; }}>
           <div className="elec-cinta-in">
-            <span className="elec-cinta-lab" style={{ color: C.paper }}>{esHist || !realPills.length ? <>TITULARES</> : <><span className="elec-live-dot inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: "#d33" }} />EN DIRECTO</>}</span>
+            <span className="elec-cinta-lab" style={{ color: C.paper }}>{!realPills.length ? <>TITULARES</> : <><span className="elec-live-dot inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: "#d33" }} />EN DIRECTO</>}</span>
             <div className="elec-cinta-txt" aria-live="polite">
-              {curPill ? <EditorialButton key={keyOf(curPill)} style={{ color: C.paper }} className={`text-left ${newKeys.has(keyOf(curPill)) ? "elec-new" : ""}`} aria-label={curPill.texto} title={curPill.texto} onClick={() => abrirPill(curPill)}><span className="elec-cinta-hora block">{horaPill(curPill)}</span><span className="elec-cinta-t">{curPill.texto}</span></EditorialButton> : <span style={{ color: C.grey, fontSize: 15 }}>Los titulares aparecerán en cuanto el recuento oficial supere el 0,5 % escrutado</span>}
+              {curPill ? curPill.jornada ? <a key={keyOf(curPill)} href={curPill.jornada.fuentes[0]?.url} target="_blank" rel="noopener noreferrer" aria-label={curPill.texto} title={curPill.texto}><span className="elec-cinta-hora block">{horaPill(curPill)}</span><span className="elec-cinta-t">{curPill.texto} <small className="elec-cinta-medios">· {curPill.jornada.fuentes.map(f => f.medio).join(", ")}</small></span></a> : <EditorialButton key={keyOf(curPill)} style={{ color: C.paper }} className={`text-left ${newKeys.has(keyOf(curPill)) ? "elec-new" : ""}`} aria-label={curPill.texto} title={curPill.texto} onClick={() => abrirPill(curPill)}><span className="elec-cinta-hora block">{horaPill(curPill)}</span><span className="elec-cinta-t">{curPill.texto}</span></EditorialButton> : <span style={{ color: C.grey, fontSize: 15 }}>Los titulares aparecerán en cuanto el recuento oficial supere el 0,5 % escrutado</span>}
             </div>
             {showPills.length > 0 && <div className="elec-cinta-ctl">
               <span className="elec-cinta-n">{pillIdx + 1} de {showPills.length}</span>
@@ -573,7 +589,7 @@ export default function EspecialNoche29N() {
               <EditorialButton style={{ color: C.paper }} className="elec-cinta-all" aria-expanded={showAllPills} onClick={() => setShowAllPills(v => !v)}>{showAllPills ? "Cerrar" : "Ver todos"}</EditorialButton>
             </div>}
           </div>
-          {showAllPills && showPills.length > 0 && <ol className="elec-cinta-list">{showPills.map(p => <li key={keyOf(p)}><EditorialButton style={{ color: C.paper }} className="block w-full text-left py-2" aria-label={p.texto} onClick={() => { setShowAllPills(false); abrirPill(p); }}><span aria-hidden="true" className="inline-block w-1 h-4 mr-2 align-middle" style={{ background: pillColor(p) }} /><span className="elec-cinta-hora">{horaPill(p)}</span>{p.texto}</EditorialButton></li>)}{esHist && titularesHist?.fuente && <li className="pt-2 text-xs" style={{ color: "#bdb8ae", fontFamily: SANS }}>Fuente: {titularesHist.fuente}</li>}</ol>}
+          {showAllPills && showPills.length > 0 && <ol className="elec-cinta-list">{showPills.map(p => <li key={keyOf(p)}>{p.jornada ? <div className="py-2"><a className="block" href={p.jornada.fuentes[0]?.url} target="_blank" rel="noopener noreferrer"><span className="elec-cinta-hora">{horaPill(p)}</span>{p.texto}</a><FuentesJornada fuentes={p.jornada.fuentes} /></div> : <EditorialButton style={{ color: C.paper }} className="block w-full text-left py-2" aria-label={p.texto} onClick={() => { setShowAllPills(false); abrirPill(p); }}><span aria-hidden="true" className="inline-block w-1 h-4 mr-2 align-middle" style={{ background: pillColor(p) }} /><span className="elec-cinta-hora">{horaPill(p)}</span>{p.texto}</EditorialButton>}</li>)}{!realPills.length && titularesHist?.fuente && <li className="pt-2 text-xs" style={{ color: C.paper, fontFamily: SANS }}>Fuente: {titularesHist.fuente}</li>}</ol>}
         </div>
         {<header ref={tabsRef} className="elec-top elec-top2">
           <div className="elec-row"><nav className="elec-row-in" aria-label="Grupos del especial">{GROUPS.map(g => <EditorialButton key={g} className={`elec-g ${curView.group === g ? "on" : ""}`} aria-current={curView.group === g ? "true" : undefined} onClick={() => { const first = VIEWS.find(v => v.group === g); if (first) openView(first.id); }}>{g}</EditorialButton>)}</nav></div>
