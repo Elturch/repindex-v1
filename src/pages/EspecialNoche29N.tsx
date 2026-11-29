@@ -48,6 +48,17 @@ const HEAD = "'Libre Caslon Text', Georgia, serif";
 const SANS = "'Libre Franklin', 'Franklin Gothic Medium', 'Helvetica Neue', Arial, sans-serif";
 
 type Any = any;
+export function claveSenado(siglas: string): string | null {
+  const s = siglas.toUpperCase();
+  if (s.includes("ERC") && s.includes("BILDU")) return null;
+  if (s === "PP" || s === "UPN-PP") return "PP";
+  if (s.includes("PSOE") || s.startsWith("SDP") || s.startsWith("PSC")) return "PSOE";
+  if (s === "VOX") return "VOX";
+  if (s.startsWith("JUNTS")) return "JUNTS";
+  if (s.includes("PNV") || s.includes("EAJ")) return "PNV";
+  return null;
+}
+export const escanosSenadoOficial = (reparto: Any[], k: string) => reparto.reduce((total, r) => total + (claveSenado(r.siglas) === k ? r.escanos : 0), 0);
 type Pastilla = { ts: string; clave: string; tipo: "inicio" | "certeza" | "vuelco" | "primera" | "hora" | "mayoria" | "escanos" | "engano" | "poder" | "alambre" | "cera" | "apuesta" | "calidad" | "tramo" | "enjuego"; texto: string; ancla: string; prioridad: 1 | 2 | 3; partido: string | null; escrutado: number };
 type Certeza = { id: string; texto: string; prob: number; ambito: string; ancla: string; prov: string | null; estado: "seguro" | "abierto"; hora?: string; minutos?: number };
 type Ultimo = { winner: string; runnerUp: string; votesNeeded: number };
@@ -238,6 +249,19 @@ export default function EspecialNoche29N() {
   const [provinciaHistoria, setProvinciaHistoria] = useState("28");
   useEffect(() => { let alive = true; loadHistorico().then(h => { if (alive) setHistoricoOficial(h); }); return () => { alive = false; }; }, []);
   const [st, setSt] = useState<Estado | null>(null);
+  const [senOf, setSenOf] = useState<Any>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.rpc("elec29n_senado_publico");
+        if (alive) setSenOf(error ? null : data);
+      } catch { if (alive) setSenOf(null); }
+    };
+    load();
+    const t = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
   const [err, setErr] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [openProv, setOpenProv] = useState<string | null>(null);
@@ -408,7 +432,7 @@ export default function EspecialNoche29N() {
     const frase = ref ? `Con el ${miles(ref.esc)} % escrutado, la proyección decía ${miles(ref.p50)} y el recuento ${miles(ref.bruto)}${final != null ? `; el resultado fue ${miles(final)}` : ""}` : "";
     return { data, final, frase };
   })();
-  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
+  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado || !!senOf?.reparto?.length, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
   const curView = panel?.vacio && !vistaHistorica && view !== "censo" ? VIEWS[0] : VIEWS.find(v => v.id === view) ?? VIEWS[0];
   for (const id of ["historia", "mapa-historico", "provincia-historia"]) viewHas[id] = !!historicoOficial;
   const realPills = panel?.vacio ? [] : pastillas;
@@ -933,13 +957,25 @@ export default function EspecialNoche29N() {
                     })()}
                   </>
                 )}
+                {!panel.senado && senOf?.reparto?.length > 0 && <>
+                  <div className="flex flex-wrap gap-3 mb-2">
+                    {[...senOf.reparto].sort((a: Any, b: Any) => b.escanos - a.escanos).map((r: Any) => {
+                      const clave = claveSenado(r.siglas);
+                      return <div key={r.codigo} className="px-3 py-2" style={{ background: "transparent", borderTop: `2px solid ${C.ink}`, borderLeft: `4px solid ${clave ? color(clave) : C.muted}` }}>
+                        <div className="text-2xl font-bold" style={{ fontFamily: HEAD }}>{num(r.escanos)}</div><div className="text-xs">{r.siglas}</div>
+                      </div>;
+                    })}
+                  </div>
+                  <p className="text-xs mb-4" style={{ color: C.muted }}>Senadores electos en urnas según Interior: {num(senOf.total)}. Recuento oficial provisional con el {num(senOf.mesas)} % de las mesas escrutadas; se actualiza cada minuto. {senOf.nota_coaliciones} {senOf.nota_designados} <a className="underline" href={senOf.fuente.url} target="_blank" rel="noopener noreferrer">Fuente: {senOf.fuente.medio}</a></p>
+                </>}
                 <h3 className="text-lg mb-2" style={{ fontFamily: HEAD }}>Voto dividido</h3>
                 <div className="overflow-x-auto"><table className="w-full text-sm">
                   <thead><tr className="text-left" style={{ borderBottom: `2px solid ${C.ink}` }}><th className="py-2">Partido</th><th className="text-right">% Congreso</th><th className="text-right">% Senado</th><th className="text-right hidden sm:table-cell">Esc. Congreso</th><th className="text-right hidden sm:table-cell">Esc. Senado</th></tr></thead>
-                  <tbody>{(panel.dividido ?? []).map((d: Any) => (
+                  <tbody>{(panel.dividido?.length ? panel.dividido : !panel.senado && senOf?.reparto?.length ? (panel.partidos ?? []).slice(0, 8).map((x: Any) => ({ k: x.k, nombre: x.nombre, congreso: x.cuota, senado: "—", escCongreso: x.p50, escSenado: escanosSenadoOficial(senOf.reparto, x.k) })) : []).map((d: Any) => (
                     <tr key={d.k} style={{ borderBottom: `1px solid ${C.rule}` }}><td className="py-1" style={{ color: color(d.k) }}>{d.nombre}</td><td className="text-right">{d.congreso ?? "—"}</td><td className="text-right">{d.senado ?? "—"}</td><td className="text-right hidden sm:table-cell">{d.escCongreso}</td><td className="text-right hidden sm:table-cell">{d.escSenado}</td></tr>
                   ))}</tbody>
                 </table></div>
+                {!panel.senado && senOf?.reparto?.length > 0 && !panel.dividido?.length && <p className="text-xs mt-2" style={{ color: C.muted }}>Escaños del Senado sumando las candidaturas en que concurre cada partido (el PSOE incluye SDP y sus coaliciones; el PP incluye UPN-PP). ERC-EH Bildu se presenta junta y no se atribuye a uno solo. En el Senado se vota a personas, así que no hay porcentaje por partido comparable.</p>}
               </Section>
 
               {/* G. RELATO */}
