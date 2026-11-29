@@ -1469,6 +1469,33 @@ export type Database = {
         }
         Relationships: []
       }
+      elec29n_visitas: {
+        Row: {
+          inicio: string
+          movil: boolean | null
+          pagina: string
+          segundos: number
+          sid: string
+          ultimo: string
+        }
+        Insert: {
+          inicio?: string
+          movil?: boolean | null
+          pagina?: string
+          segundos?: number
+          sid: string
+          ultimo?: string
+        }
+        Update: {
+          inicio?: string
+          movil?: boolean | null
+          pagina?: string
+          segundos?: number
+          sid?: string
+          ultimo?: string
+        }
+        Relationships: []
+      }
       especiales: {
         Row: {
           actualizado_at: string
@@ -6136,6 +6163,11 @@ export type Database = {
       }
       elec29n_apuesta_publica: { Args: never; Returns: Json }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
+      elec29n_visita_ping: {
+        Args: { p_movil?: boolean; p_pagina?: string; p_sid: string }
+        Returns: undefined
+      }
+      elec29n_visitas_totales: { Args: never; Returns: Json }
       enforce_sweep_completeness: { Args: { p_week?: string }; Returns: Json }
       especiales_visita: {
         Args: { p_slug: string; p_sumar?: boolean }
