@@ -196,9 +196,13 @@ function CuentaAtras({ panel, name, go }: { panel: Panel | null; name: (k: strin
   const lista = (panel.enJuego?.provincias ?? []).filter(p => (p.enJuego ?? 0) >= 0.35).sort((a, b) => b.enJuego - a.enJuego).slice(0, 8);
   if (!K && !lista.length) return null;
   const dec1 = (n?: number) => n == null ? "—" : n.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const esc1 = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const escrutado = typeof panel.escrutado === "number" ? panel.escrutado : null;
+  const pronto = escrutado != null && escrutado < 25;
   return <div className="elec-cd">
-    {K && (K.estado === "resuelto" ? <div className="elec-cd-big" style={{ color: C.olive, fontSize: "clamp(22px,4vw,38px)" }}>Reparto concluyente: menos de un escaño en el aire</div> : <>
-      <div className="elec-cd-big" style={{ fontSize: "clamp(22px,4vw,40px)" }}>Escaños decididos: {K.decididos ?? "—"} de 350 · en el aire: {dec1(K.enJuego)}</div>
+    {K && (pronto ? <div className="elec-cd-big" style={{ fontSize: "clamp(22px,4vw,40px)" }}>Es pronto para dar escaños por seguros: solo se ha contado el {esc1(escrutado)} % de los votos.</div> : K.estado === "resuelto" ? <div className="elec-cd-big" style={{ color: C.olive, fontSize: "clamp(22px,4vw,38px)" }}>Reparto concluyente: menos de un escaño en el aire</div> : <>
+      <div className="elec-cd-big" style={{ fontSize: "clamp(22px,4vw,40px)" }}>Escaños que ya no cambiarán de partido, según nuestra proyección: {K.decididos ?? "—"} de 350</div>
+      <p className="mt-1 text-sm" style={{ fontFamily: SANS, color: C.muted }}>Aún en el aire: {dec1(K.enJuego)} escaños. Es una estimación, no el recuento oficial.</p>
       {K.decididos != null && <div className="mx-auto mt-3 h-2 max-w-xl" style={{ background: C.rule }} role="progressbar" aria-valuemin={0} aria-valuemax={350} aria-valuenow={K.decididos}><div className="h-full" style={{ width: `${Math.min(100, K.decididos / 350 * 100)}%`, background: C.ink }} /></div>}
       {K.hora && <p className="mt-2" style={{ fontFamily: SERIF, fontSize: 17 }}>Resultado concluyente estimado hacia las {K.hora}{K.minutos != null && ` (en ${K.minutos} min)`}</p>}
     </>)}
