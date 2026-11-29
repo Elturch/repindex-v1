@@ -7,6 +7,7 @@ import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
 import { Visitas29N } from "@/components/especiales/Visitas29N";
 import { FeedJornada29N, FuentesJornada, ordenarTitulares, useFeedJornada29N, type TitularJornada } from "@/components/especiales/FeedJornada29N";
 import { Censo29N } from "@/components/especiales/Censo29N";
+import { Acierto29N } from "@/components/especiales/Acierto29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
 import { HistoricoElectoral, ChipsHistoricos, FaroHistorial } from "@/components/especiales/HistoricoElectoral";
@@ -645,6 +646,7 @@ export default function EspecialNoche29N() {
                 </EditorialButton>
                 </>}
                 <p className="text-2xl md:text-3xl mt-6 max-w-3xl mx-auto" style={{ fontFamily: SERIF }}>{frasePrincipal(panel)}</p>
+                {panel && !panel.vacio && <Acierto29N />}
                 {!panel?.vacio && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
                   {primera && (
                     <EditorialButton onClick={() => { setFocusParty(primera.k); go("rangos"); }} className="p-4 text-left hover:opacity-80" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}>
