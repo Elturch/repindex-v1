@@ -150,6 +150,26 @@ function SinDatos({ view, historico }: { view: (typeof VIEWS)[number]; historico
 }
 
 const SELLO_TXT = "Pronóstico sellado; se abre el domingo 29 a las 21:00";
+function frasePrincipal(panel: Panel): string | undefined {
+  const esc = panel.escrutado;
+  const p1 = panel.primera?.[0];
+  const p2 = panel.primera?.[1];
+  const L = panel.partidos?.find((p: Any) => p.k === p1?.k);
+  const N1 = L?.nombre;
+  const N2 = panel.partidos?.find((p: Any) => p.k === p2?.k)?.nombre;
+  const s0 = panel.sumas?.[0];
+  const valido = (n: Any) => typeof n === "number" && Number.isFinite(n);
+  if (!valido(esc) || !valido(p1?.prob) || !valido(p2?.prob) || !N1 || !N2 || !valido(L?.p10) || !valido(L?.p50) || !valido(L?.p90) || !s0?.nombre || !valido(s0?.prob176)) return panel.frase;
+  const P1 = Math.round(p1.prob * 100);
+  const P2 = Math.round(p2.prob * 100);
+  const cabecera = p1.prob >= 0.9
+    ? `${N1} será la primera fuerza (probabilidad del ${P1} %)`
+    : p1.prob >= 0.6
+      ? `${N1} va por delante para ser la primera fuerza (probabilidad del ${P1} %), pero ${N2} aún puede adelantarle (${P2} %)`
+      : `La primera plaza está sin decidir entre ${N1} y ${N2} (probabilidades del ${P1} % y del ${P2} %)`;
+  const mayoria = s0.prob176 >= 0.9 ? "casi segura" : s0.prob176 >= 0.75 ? "probable" : s0.prob176 > 0.25 ? "en el aire" : "improbable";
+  return `Con el ${esc.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} % de los votos contados: ${cabecera}. Escaños que proyectamos para ${N1}: lo más probable, ${L.p50} (entre ${L.p10} y ${L.p90}). Mayoría absoluta (176) de ${s0.nombre}: ${mayoria} (probabilidad del ${Math.round(s0.prob176 * 100)} %).`;
+}
 function SinPanelVista({ view, historico, sello, distinto, metodo }: { view: (typeof VIEWS)[number]; historico: Historico | null; sello: { sha256?: string; sellado_at?: string } | null; distinto: React.ReactNode; metodo: React.ReactNode }) {
   return (
     <div>
@@ -394,7 +414,7 @@ export default function EspecialNoche29N() {
   type TitularCinta = Pastilla & { origen?: "feed" | "historico"; jornada?: TitularJornada };
   const historicas: TitularCinta[] = (titularesHist?.titulares ?? []).map((t, i) => ({ ts: "", clave: `hist-${i}`, tipo: "inicio", texto: t.texto, ancla: t.ancla, prioridad: 1, partido: null, escrutado: 0, origen: "historico" }));
   const jornadaPills: TitularCinta[] = feed.map(t => ({ ts: t.hora, clave: `feed-${t.id}`, tipo: "inicio", texto: t.titular, ancla: "", prioridad: 1, partido: null, escrutado: 0, origen: "feed", jornada: t }));
-  const showPills = ordenarTitulares<TitularCinta>(realPills, jornadaPills, historicas);
+  const showPills = ordenarTitulares<TitularCinta>(realPills, realPills.length ? [] : jornadaPills, historicas);
   const abrirPill = (p: TitularCinta) => p.origen === "historico" ? openView(viewFor(p.ancla)) : navigatePill(p);
   const horaPill = (p: TitularCinta) => p.origen === "historico" ? "HISTÓRICO" : madrid(p.ts);
   const pillIdx = showPills.length ? tick % showPills.length : 0;
@@ -530,6 +550,8 @@ export default function EspecialNoche29N() {
           .elec-page .elec-jornada-cotejo { display:block; font:600 11px/1.6 var(--sans); color:var(--ok); margin-top:3px; }
           .elec-page .elec-jornada-pie { font:400 11px/1.6 var(--sans); color:var(--muted); margin-top:16px; }
           .elec-page .elec-jornada-mas { font:600 13px var(--sans); color:var(--ink); border-radius:0; }
+          .elec-page .elec-jornada-desplegable { max-width:1180px; margin:0 auto; padding:0 18px 24px; }
+          .elec-page .elec-jornada-desplegable > summary { cursor:pointer; border-top:2px solid var(--ink); border-bottom:1px solid var(--ink); padding:14px 0; font:700 20px var(--head); }
           .elec-page .elec-cinta-hora.block { display:block; margin:0 0 2px; line-height:1.2; }
           .elec-page .elec-cinta-t { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font:19px/1.3 var(--serif); color:var(--paper); }
           .elec-page .elec-top2 { width:100vw; margin-left:calc(50% - 50vw); }
@@ -583,7 +605,7 @@ export default function EspecialNoche29N() {
         <CuentaAtras panel={panel} name={k => byK[k]?.nombre ?? k} go={go} />
         <Compartir29N />
         <Visitas29N />
-        <FeedJornada29N feed={feed} />
+        {(!panel || panel.vacio) && <FeedJornada29N feed={feed} />}
         <div ref={cintaRef} className="elec-cinta" onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }} onTouchStart={() => { paused.current = true; }} onTouchEnd={() => { paused.current = false; touchUntil.current = Date.now() + 10_000; }} onFocusCapture={() => { paused.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) paused.current = false; }}>
           <div className="elec-cinta-in">
             <span className="elec-cinta-lab" style={{ color: C.paper }}>{!realPills.length ? <>TITULARES</> : <><span className="elec-live-dot inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: "#d33" }} />EN DIRECTO</>}</span>
@@ -622,7 +644,7 @@ export default function EspecialNoche29N() {
                   <div className="text-sm uppercase tracking-widest mt-1" style={{ color: C.muted }}>escrutado{hora ? ` · ${hora}` : ""}</div>
                 </EditorialButton>
                 </>}
-                <p className="text-2xl md:text-3xl mt-6 max-w-3xl mx-auto" style={{ fontFamily: SERIF }}>{panel.frase}</p>
+                <p className="text-2xl md:text-3xl mt-6 max-w-3xl mx-auto" style={{ fontFamily: SERIF }}>{frasePrincipal(panel)}</p>
                 {!panel?.vacio && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
                   {primera && (
                     <EditorialButton onClick={() => { setFocusParty(primera.k); go("rangos"); }} className="p-4 text-left hover:opacity-80" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}>
@@ -958,6 +980,10 @@ export default function EspecialNoche29N() {
             </div>
           )}
         </main>
+        {panel && !panel.vacio && feed.length > 0 && <details className="elec-jornada-desplegable">
+          <summary>La jornada, en directo · {feed.length} titulares de hoy</summary>
+          <FeedJornada29N feed={feed} />
+        </details>}
       </div>
     </Layout>
   );
