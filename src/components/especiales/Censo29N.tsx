@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
 
 const C = {
   paper: "var(--paper)",
@@ -16,13 +18,12 @@ const C = {
 const SERIF = "'Source Serif 4', Georgia, 'Times New Roman', serif";
 const HEAD = "'Libre Caslon Text', Georgia, serif";
 const SANS = "'Libre Franklin', 'Franklin Gothic Medium', 'Helvetica Neue', Arial, sans-serif";
-const CENSO_23_OFICIAL = 35_146_062;
 
 type MunicipioSin2023 = { ine?: string; nombre: string };
 type ProvinciaCenso = { prov: string; provincia: string; dif: number; pct: number; faros: number };
 type FaroCenso = { ine: string; nombre: string; provincia: string; prov: string; censo23: number; censo26: number; dif: number; pct: number };
 export type DatosCenso29N = {
-  oficial: { censo26_residentes: number; censo26_exterior: number };
+  oficial: { censo23_residentes: number; censo26_residentes: number; censo23_exterior: number; censo26_exterior: number; censo23_total: number; censo26_total: number; nuevos_electores: number; fuente: string; url: string };
   nacional: { censo23?: number; crecen: number; bajan: number };
   cobertura: { con_ambos: number; municipios: number; sin_2023: MunicipioSin2023[] };
   provincias: ProvinciaCenso[];
@@ -31,6 +32,8 @@ export type DatosCenso29N = {
   nota: string;
   criterio: string;
   fuente: string;
+  metodo_municipal: string;
+  enlaces: { medio: string; url: string }[];
   actualizado?: string;
 };
 type Filtro = "crecen" | "bajan" | "faros";
@@ -43,9 +46,14 @@ const formato = (n: number, decimales = 0) => {
 const entero = (n: number) => formato(n);
 const conSigno = (n: number, decimales = 0) => `${n > 0 ? "+" : ""}${formato(n, decimales)}`;
 
-export function censo23Comparable(data: DatosCenso29N) {
-  const completo = data.cobertura.con_ambos === data.cobertura.municipios - data.cobertura.sin_2023.length;
-  return completo && typeof data.nacional.censo23 === "number" ? data.nacional.censo23 : CENSO_23_OFICIAL;
+type FilaMunicipal = { ine: string; municipio: string; prov: string; censo_23J: number | null; censo_29N: number | null; diferencia: number | null; pct: number | null };
+
+export function csvCensoMunicipal(filas: FilaMunicipal[]) {
+  const campo = (valor: string | number | null) => {
+    const texto = valor == null ? "" : typeof valor === "number" ? String(valor).replace(".", ",") : valor;
+    return /[;"\r\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+  };
+  return ["ine;municipio;prov;censo_23J;censo_29N;diferencia;pct", ...filas.map(f => [f.ine, f.municipio, f.prov, f.censo_23J, f.censo_29N, f.diferencia, f.pct].map(campo).join(";"))].join("\r\n");
 }
 
 export function useCenso29N() {
@@ -80,6 +88,29 @@ export function Censo29N() {
   const [todasProvincias, setTodasProvincias] = useState(false);
   const [todosFaros, setTodosFaros] = useState(false);
   const [orden, setOrden] = useState<{ columna: ColumnaFaro; ascendente: boolean }>({ columna: "pct", ascendente: false });
+  const [descargando, setDescargando] = useState(false);
+  const [errorDescarga, setErrorDescarga] = useState(false);
+
+  const descargar = async () => {
+    setDescargando(true);
+    setErrorDescarga(false);
+    try {
+      const { data: filas, error } = await (supabase as any).rpc("elec29n_censo_filas");
+      if (error || !Array.isArray(filas) || filas.length === 0) throw new Error("Sin datos municipales");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csvCensoMunicipal(filas)], { type: "text/csv;charset=utf-8" }));
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = "censo-29N-municipios.csv";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setErrorDescarga(true);
+    } finally {
+      setDescargando(false);
+    }
+  };
 
   const farosFiltrados = useMemo(() => {
     if (!data) return [];
@@ -93,10 +124,14 @@ export function Censo29N() {
   }, [data, provincia, orden]);
 
   if (!data?.oficial || !data.cobertura || !data.nacional) return null;
-  const censo26 = data.oficial.censo26_residentes;
-  const censo23 = censo23Comparable(data);
+  const { oficial } = data;
+  if (![oficial.censo23_residentes, oficial.censo26_residentes, oficial.censo23_exterior, oficial.censo26_exterior, oficial.censo23_total, oficial.censo26_total, oficial.nuevos_electores].every(Number.isFinite) || !oficial.url) return null;
+  const censo26 = oficial.censo26_residentes;
+  const censo23 = oficial.censo23_residentes;
   const diferencia = censo26 - censo23;
-  const porcentaje = censo23 ? diferencia / censo23 * 100 : 0;
+  const porcentaje = diferencia / censo23 * 100;
+  const diferenciaExterior = oficial.censo26_exterior - oficial.censo23_exterior;
+  const porcentajeExterior = diferenciaExterior / oficial.censo23_exterior * 100;
   const provincias = Array.isArray(data.provincias) ? data.provincias : [];
   const maxDif = Math.max(1, ...provincias.map(p => Math.abs(p.dif)));
   const provinciasVisibles = todasProvincias ? provincias : provincias.slice(0, 12);
@@ -120,12 +155,15 @@ export function Censo29N() {
   ];
 
   return <div className="censo29n">
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_280px] gap-6 items-end py-5" style={{ borderTop: `3px solid ${C.ink}`, borderBottom: `1px solid ${C.rule}` }}>
+    <div className="py-5" style={{ borderTop: `3px solid ${C.ink}`, borderBottom: `1px solid ${C.rule}` }}>
       <div>
         <div className="font-bold leading-none" style={{ fontFamily: HEAD, fontSize: "clamp(48px,8vw,88px)", color: C.ochre }}>{conSigno(diferencia)}</div>
         <p className="text-lg md:text-xl mt-3 max-w-3xl" style={{ fontFamily: SERIF }}>electores residentes en España más que el 23-J ({conSigno(porcentaje, 2)} %): de {entero(censo23)} a {entero(censo26)}.</p>
       </div>
-      <p className="text-sm leading-relaxed" style={{ fontFamily: SERIF, color: C.muted }}>Además, {entero(data.oficial.censo26_exterior)} españoles residentes en el extranjero; su voto se cuenta días después, en el escrutinio general.</p>
+      <p className="mt-3 leading-relaxed" style={{ fontFamily: SERIF }}>Residentes en el extranjero: de {entero(oficial.censo23_exterior)} a {entero(oficial.censo26_exterior)} ({conSigno(diferenciaExterior)}, {conSigno(porcentajeExterior, 2)} %). Su voto se cuenta días después, en el escrutinio general.</p>
+      <p className="mt-3 leading-relaxed" style={{ fontFamily: SERIF }}>En total, {entero(oficial.censo26_total)} electores ({conSigno(oficial.censo26_total - oficial.censo23_total)} desde el 23-J). {entero(oficial.nuevos_electores)} votan por primera vez en unas generales.</p>
+      <p className="text-sm mt-2" style={{ color: C.muted }}>Votar por primera vez no es lo mismo que el aumento neto: el censo también pierde electores (fallecimientos, bajas).</p>
+      <a className="block underline text-sm mt-3 break-words" href={oficial.url} target="_blank" rel="noopener">Fuente: {oficial.fuente}</a>
     </div>
 
     <div className="grid sm:grid-cols-3 gap-3 my-6" role="group" aria-label="Filtrar municipios del censo">
@@ -177,10 +215,17 @@ export function Censo29N() {
       <p className="font-bold">{data.nota}</p>
       <p className="mt-2">{data.criterio}</p>
       <p className="mt-2">{data.fuente}</p>
+      {data.metodo_municipal && <p className="mt-2">{data.metodo_municipal}</p>}
+      {data.enlaces?.length > 0 && <ul className="mt-2 space-y-1">{data.enlaces.map(enlace => <li key={enlace.url}><a className="underline break-words" href={enlace.url} target="_blank" rel="noopener">{enlace.medio}</a></li>)}</ul>}
       <p className="mt-2">Municipios leídos: {entero(data.cobertura.con_ambos)} de {entero(data.cobertura.municipios)}{lecturaEnCurso ? " · lectura en curso" : ""}</p>
       {sin2023.map(m => <p className="mt-1" key={m.ine ?? m.nombre}>{m.nombre}: municipio nuevo, sin dato del 23-J</p>)}
       {actualizado && <p className="mt-2">Actualizado: {actualizado}</p>}
       <p className="mt-3">Un crecimiento del censo no indica a quién votarán los nuevos electores ni por qué ha crecido; solo indica dónde hay más electores que en 2023.</p>
     </aside>
+    <div className="mt-5">
+      <Button variant="outline" className="h-auto whitespace-normal text-left justify-start" onClick={descargar} disabled={descargando}><Download aria-hidden="true" className="shrink-0" />{descargando ? "Descargando…" : "Descargar los datos de los 8.132 municipios (CSV)"}</Button>
+      <p className="text-sm mt-2" style={{ color: C.muted }}>Cualquiera puede comprobar cada fila en la web oficial de resultados del Ministerio del Interior.</p>
+      {errorDescarga && <p role="alert" className="text-sm mt-2" style={{ color: C.red }}>No se han podido descargar los datos. Inténtalo de nuevo.</p>}
+    </div>
   </div>;
 }
