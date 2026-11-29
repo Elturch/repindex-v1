@@ -1214,6 +1214,39 @@ export type Database = {
         }
         Relationships: []
       }
+      elec29n_censo: {
+        Row: {
+          actualizado: string | null
+          censo23: number | null
+          censo26: number | null
+          ine: string
+          nombre: string
+          part23: number | null
+          prov: string
+          votos23: number | null
+        }
+        Insert: {
+          actualizado?: string | null
+          censo23?: number | null
+          censo26?: number | null
+          ine: string
+          nombre: string
+          part23?: number | null
+          prov: string
+          votos23?: number | null
+        }
+        Update: {
+          actualizado?: string | null
+          censo23?: number | null
+          censo26?: number | null
+          ine?: string
+          nombre?: string
+          part23?: number | null
+          prov?: string
+          votos23?: number | null
+        }
+        Relationships: []
+      }
       elec29n_config: {
         Row: {
           k: string
@@ -6195,6 +6228,11 @@ export type Database = {
         Returns: number
       }
       elec29n_apuesta_publica: { Args: never; Returns: Json }
+      elec29n_censo_cargar: {
+        Args: { p_filas: Json; p_token: string }
+        Returns: number
+      }
+      elec29n_censo_publico: { Args: never; Returns: Json }
       elec29n_feed_publico: { Args: never; Returns: Json }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
       elec29n_visita_ping: {
