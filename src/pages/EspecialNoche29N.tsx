@@ -4,6 +4,7 @@ import { Layout } from "@/components/layout/Layout";
 import { supabase } from "@/integrations/supabase/client";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
+import { Visitas29N } from "@/components/especiales/Visitas29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
 import { HistoricoElectoral, ChipsHistoricos, FaroHistorial } from "@/components/especiales/HistoricoElectoral";
@@ -558,6 +559,7 @@ export default function EspecialNoche29N() {
         </header>
         <CuentaAtras panel={panel} name={k => byK[k]?.nombre ?? k} go={go} />
         <Compartir29N />
+        <Visitas29N />
         <div ref={cintaRef} className="elec-cinta" onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }} onTouchStart={() => { paused.current = true; }} onTouchEnd={() => { paused.current = false; touchUntil.current = Date.now() + 10_000; }} onFocusCapture={() => { paused.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) paused.current = false; }}>
           <div className="elec-cinta-in">
             <span className="elec-cinta-lab" style={{ color: C.paper }}>{esHist || !realPills.length ? <>TITULARES</> : <><span className="elec-live-dot inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: "#d33" }} />EN DIRECTO</>}</span>

@@ -5,3 +5,4 @@
 - Election-night countdown logic lives in `src/components/especiales/cuentaAtras.ts` (first-results time 21:00 Madrid and peninsular closing 20:00 as fixed UTC instants) — why: testable and independent of the viewer’s timezone.
 - The electoral share entry is static `public/29n/index.html` with a React redirect fallback; keep its metadata aligned with election-night Helmet tags so non-JavaScript crawlers receive the electoral preview.
 - Keep current party keys intact in historical projections; apply historical family equivalence only through shared comparison helpers to avoid attributing an old coalition's seats to an individual successor.
+- Election-night visit telemetry lives in `Visitas29N`: use only the existing ping/totals RPCs, a tab-scoped session ID and visibility-gated heartbeats; exclude local and Lovable preview hosts so verification cannot inflate real visits.
