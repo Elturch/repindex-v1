@@ -6,6 +6,7 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
 import { Visitas29N } from "@/components/especiales/Visitas29N";
 import { FeedJornada29N, FuentesJornada, ordenarTitulares, useFeedJornada29N, type TitularJornada } from "@/components/especiales/FeedJornada29N";
+import { Censo29N } from "@/components/especiales/Censo29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
 import { HistoricoElectoral, ChipsHistoricos, FaroHistorial } from "@/components/especiales/HistoricoElectoral";
@@ -90,6 +91,7 @@ const DISTINTO: [string, string, string][] = [
   ["Por qué se ha movido", "Cada cambio de la proyección, explicado por la provincia que lo provoca.", "porque"],
   ["Dónde ha cambiado el voto", "Del pueblo de 500 vecinos a la gran ciudad.", "tamano"],
   ["Pueblos faro", "25 municipios que llevan seis elecciones votando como España, probados contra el pasado.", "faros"],
+  ["Faro de la incógnita", "Los municipios cuyo censo ha crecido un 10 % o más desde el 23-J. Solo datos oficiales.", "censo"],
   ["El sobre sellado", "Antes de que cierren las urnas sellamos quién está votando más; la huella demuestra que no lo tocamos.", "movilizacion"],
   ["Lo que se dice contra lo que dicen los datos", "Escuchamos la emisión completa de La 1 y contrastamos cada afirmación con la proyección de ese minuto.", "relato"],
   ["El voto del exterior", "Qué escaños puede mover el recuento del extranjero, días después.", "cera"],
@@ -106,6 +108,7 @@ const VIEWS: { id: string; group: string; label: string; lede: string; secs: str
   { id: "pendiente", group: "Por qué", label: "El recuento engaña", lede: "Qué falta por contar, hacia quién se inclina y por qué se mueve la proyección.", secs: ["pendiente", "porque"] },
   { id: "votos-escanos", group: "Por qué", label: "Votos y escaños", lede: "Cuántos votos no eligen a nadie y cuánto premia el sistema a cada partido.", secs: ["reparto-resto"] },
   { id: "territorio", group: "Por qué", label: "Territorio", lede: "Dónde ha cambiado el voto y qué dicen los pueblos faro.", secs: ["mapa-territorio", "tamano", "faros"] },
+  { id: "censo", group: "Por qué", label: "El censo", lede: "Dónde hay más electores que en 2023 y qué municipios han crecido de forma llamativa: el faro de la incógnita.", secs: ["censo"] },
   { id: "movilizacion", group: "Por qué", label: "Quién vota", lede: "Qué electorados están acudiendo más a las urnas.", secs: ["movilizacion"] },
   { id: "noche", group: "La noche", label: "Minuto a minuto", lede: "Cómo se ha movido la proyección durante la noche.", secs: ["noche", "examen"] },
   { id: "relato", group: "La noche", label: "Lo que se dice", lede: "Lo que se dice en antena contrastado con el dato de ese minuto.", secs: ["relato"] },
@@ -153,6 +156,7 @@ function SinPanelVista({ view, historico, sello, distinto, metodo }: { view: (ty
       <div className="elec-viewhead"><div className="elec-crumb">{view.group} › {view.label}</div><h2 className="mt-1">{view.label}</h2><p className="lede">{view.lede}</p></div>
       {view.id === "distinto" && distinto}
       {view.id === "metodo" && metodo}
+      {view.id === "censo" && <Section id="censo" kicker="Censo" title="El faro de la incógnita"><Censo29N /></Section>}
       {view.id === "apuesta" && <Section id="apuesta" title="La apuesta sellada">
         {sello?.sha256 ? <div className="p-6 text-center" style={{ borderTop: `2px solid ${C.ink}`, borderBottom: `1px solid ${C.rule}` }}>
           <p className="text-2xl" style={{ fontFamily: SERIF }}>Pronóstico sellado{sello.sellado_at ? ` el ${madridFecha(sello.sellado_at)}` : ""}. Se abre el domingo 29 a las 21:00.</p>
@@ -370,7 +374,7 @@ export default function EspecialNoche29N() {
   const hora: string | undefined = undefined;
   const reparto: Any = panel?.reparto;
   const tamano: Any = panel?.tamano;
-  const sectionOn: Record<string, boolean> = { rangos: true, certezas: !!panel?.certezas, pendiente: !!panel?.pendiente, reparto: !!reparto, poder: !!panel?.poder, porque: !!panel?.porque, tamano: !!tamano, faros: !!panel?.faros, movilizacion: true, relato: true, cera: true, examen: historia.length > 0 };
+  const sectionOn: Record<string, boolean> = { rangos: true, certezas: !!panel?.certezas, pendiente: !!panel?.pendiente, reparto: !!reparto, poder: !!panel?.poder, porque: !!panel?.porque, tamano: !!tamano, faros: !!panel?.faros, censo: true, movilizacion: true, relato: true, cera: true, examen: historia.length > 0 };
   const examen = (() => {
     const data = historia.filter(h => h.esc != null && h.p?.[examTab]).map(h => { const v = h.p[examTab]; return { esc: h.esc, band: [v[0], v[2]], p50: v[1], bruto: v[3] }; });
     const last = data[data.length - 1];
@@ -379,8 +383,8 @@ export default function EspecialNoche29N() {
     const frase = ref ? `Con el ${miles(ref.esc)} % escrutado, la proyección decía ${miles(ref.p50)} y el recuento ${miles(ref.bruto)}${final != null ? `; el resultado fue ${miles(final)}` : ""}` : "";
     return { data, final, frase };
   })();
-  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
-  const curView = panel?.vacio && !vistaHistorica ? VIEWS[0] : VIEWS.find(v => v.id === view) ?? VIEWS[0];
+  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
+  const curView = panel?.vacio && !vistaHistorica && view !== "censo" ? VIEWS[0] : VIEWS.find(v => v.id === view) ?? VIEWS[0];
   for (const id of ["historia", "mapa-historico", "provincia-historia"]) viewHas[id] = !!historicoOficial;
   const realPills = panel?.vacio ? [] : pastillas;
   type TitularCinta = Pastilla & { origen?: "feed" | "historico"; jornada?: TitularJornada };
@@ -438,7 +442,7 @@ export default function EspecialNoche29N() {
             </details>
           </section>
   );
-  const sinPanelVista = !panel && ["distinto", "metodo", "apuesta", "territorio"].includes(curView.id);
+  const sinPanelVista = !panel && ["distinto", "metodo", "apuesta", "territorio", "censo"].includes(curView.id);
   return (
     <Layout>
       <Helmet>
@@ -602,6 +606,7 @@ export default function EspecialNoche29N() {
           ) : (
             <div className="elec-views">
               {!panel?.vacio && <div className="elec-viewhead" style={{ order: 0 }}><div className="elec-crumb">{curView.group} › {curView.label}</div><h2 className="mt-1">{curView.label}</h2><p className="lede">{curView.lede}</p></div>}
+              <Section id="censo" kicker="Censo" title="El faro de la incógnita"><Censo29N /></Section>
               {/* A. GOLPE */}
               <section id="arriba" data-sec="arriba" className="elec-section relative overflow-hidden py-8 text-center">
                 <div className="relative" style={{ zIndex: 1 }}>

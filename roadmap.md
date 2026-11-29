@@ -6,3 +6,6 @@
 - [x] Verificar respuesta HTML, navegación, compartir y pruebas.
 - [x] Añadir el feed real de la jornada al bloque y a la cinta, con fuentes enlazadas.
 - [x] Corregir horarios de publicación de participación y verificar a 1280 y 390 px.
+- [x] Crear el componente oficial del censo con filtros, provincias y faros ordenables.
+- [x] Integrar la vista «El censo» en la navegación, con y sin panel.
+- [x] Probar cálculos, datos oficiales y presentación a 1280 y 390 px.
