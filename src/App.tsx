@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ThemeProvider } from "next-themes";
@@ -106,6 +106,7 @@ const App = () => {
                 <Route path="/especiales/debates/debate-a-ocho-23n" element={<EspecialDebateAOcho23n />} />
                 <Route path="/especiales/debates/debate-a-cuatro-26n" element={<EspecialDebateACuatro26n />} />
                 <Route path="/especiales/elecciones/noche-29n" element={<EspecialNoche29N />} />
+                <Route path="/29n" element={<Navigate to="/especiales/elecciones/noche-29n" replace />} />
                 <Route path="/especiales/elecciones/apuesta-29n" element={<EspecialApuesta29N />} />
                 <Route path="/war-room" element={<WarRoom />} />
                 <Route path="/noticias/archivo" element={<NewsArchive />} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { ETIQUETAS, formatoHistorico, nombreGanador, resultado2023, type Historico, type ResultadoHistorico } from "./historicoElectoral";
+import { ETIQUETAS, formatoHistorico, mismaArea2023, nombreGanador, resultado2023, type Historico, type ResultadoHistorico } from "./historicoElectoral";
 
 /* Mapa de provincias del especial Noche 29-N. Solo pinta datos del panel; no calcula resultados. */
 type Any = any;
@@ -105,7 +105,7 @@ export function MapaEspana({ panel, name, color, capas = CAPAS.map(c => c[0]), i
   const d = sel ? byP[sel] : null;
   const hp = hover?.p ? byP[hover.p] : null;
   const anterior = (p: string) => { const r = resultado2023(historico, p); return r ? <div className="text-xs mt-1">En 2023: {nombreGanador(r)}{r.participacion != null && <> (participación {fmt(r.participacion, 1)} %)</>}</div> : null; };
-  const distinta = (p: string) => { const ahora = ganador(p); const antes = resultado2023(historico, p)?.ganador; return comparar && ahora && antes && (ahora === "FA" ? "SUMAR" : ahora) !== antes; };
+  const distinta = (p: string) => { const ahora = ganador(p); const antes = resultado2023(historico, p)?.ganador; return comparar && ahora && antes && !mismaArea2023(ahora, antes); };
 
   return (
     <div className="mapa-esp" style={{ fontFamily: "'Source Serif 4', Georgia, serif" }}>
@@ -116,7 +116,7 @@ export function MapaEspana({ panel, name, color, capas = CAPAS.map(c => c[0]), i
         {CAPAS.filter(([c]) => capas.includes(c)).map(([c, l]) => <button key={c} role="tab" aria-selected={capa === c} className={`mtab ${capa === c ? "on" : ""}`} onClick={() => setCapa(c)}>{eleccionHistorica && c === "gana" ? "Quién ganó" : l}</button>)}
       </div>
       {!eleccionHistorica && historico && <label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={comparar} onChange={e => setComparar(e.target.checked)} />Comparar con 2023</label>}
-      {capa === "cambio" && <div className="flex gap-1 mb-3" role="group" aria-label="Partido">{CAMBIO_PARTIDOS.map(([k, l]) => <button key={k} className={`mtab ${partido === k ? "on" : ""}`} style={partido === k ? { borderBottomColor: color(k) } : undefined} onClick={() => setPartido(k)}>{l}</button>)}</div>}
+      {capa === "cambio" && <div className="flex gap-1 mb-3" role="group" aria-label="Partido">{(panel?.partidos?.length ? panel.partidos.map((p: Any) => [p.k, p.nombre ?? p.k]) : CAMBIO_PARTIDOS).map(([k, l]: [string, string]) => <button key={k} className={`mtab ${partido === k ? "on" : ""}`} style={partido === k ? { borderBottomColor: color(k) } : undefined} onClick={() => setPartido(k)}>{l}</button>)}</div>}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="relative" onMouseLeave={() => setHover(null)}>

@@ -7,7 +7,7 @@ import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
 import { HistoricoElectoral, ChipsHistoricos, FaroHistorial } from "@/components/especiales/HistoricoElectoral";
-import { FUENTE_HISTORICA, familia2023, loadHistorico, resultado2023, type Historico } from "@/components/especiales/historicoElectoral";
+import { FUENTE_HISTORICA, AREA_SUMAR, mismaArea2023, referenciaEscanos2023, loadHistorico, resultado2023, type Historico } from "@/components/especiales/historicoElectoral";
 import {
   ResponsiveContainer, ComposedChart, LineChart, Line, Area, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid, Legend,
 } from "recharts";
@@ -15,6 +15,27 @@ import {
 /* Endpoint de datos (la página no calcula nada; solo pinta). */
 export const ELEC29N_STATE_URL = "https://jzkjykmrwisijiqlwuua.supabase.co/functions/v1/elec29n?op=state";
 const REFRESH_MS = 20_000;
+const SHARE_URL = "https://repindex.ai/29n/";
+const SHARE_TITLE = "La Noche Electoral · 29-N en directo";
+const SHARE_DESCRIPTION = "Escaños en juego provincia a provincia y a qué hora estará decidido, con los datos oficiales del Ministerio del Interior. Primeros resultados a las 21:00. Pronóstico sellado: ¿acertamos?";
+const SHARE_IMAGE = "https://repindex.ai/especiales/elecciones/og-noche-29n.png";
+const SHARE_ALT = "La Noche Electoral 29-N de RepIndex: escaños en juego provincia a provincia. Primeros resultados oficiales a las 21:00.";
+function Compartir29N() {
+  const [aviso, setAviso] = useState("");
+  const compartir = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: SHARE_TITLE, text: SHARE_DESCRIPTION, url: SHARE_URL });
+      } else {
+        await navigator.clipboard.writeText(SHARE_URL);
+        setAviso("Enlace copiado");
+      }
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setAviso("No se pudo compartir el enlace");
+    }
+  };
+  return <div className="flex justify-center items-center gap-2 my-2"><EditorialButton className="text-sm border px-3 py-1" style={{ borderColor: C.rule }} onClick={compartir}>Compartir</EditorialButton><span role="status" className="text-xs" style={{ color: C.muted }}>{aviso}</span></div>;
+}
 
 /* Paleta editorial tipo WSJ (estilo propio del especial, como el HTML del Debate a Ocho). */
 const C = { paper: "var(--paper)", card: "var(--card)", ink: "var(--ink)", ink2: "var(--ink2)", muted: "var(--muted)", rule: "var(--line)", hair: "var(--hair)", olive: "var(--ok)", ochre: "var(--warn)", red: "var(--bad)", grey: "var(--muted)" };
@@ -274,7 +295,7 @@ export default function EspecialNoche29N() {
   }, [pastillas]);
 
   useEffect(() => {
-    document.title = "Noche electoral 29-N en directo · Especiales RepIndex";
+    document.title = "La Noche Electoral 29-N · RepIndex";
     let alive = true;
     const load = async () => {
       try {
@@ -298,7 +319,7 @@ export default function EspecialNoche29N() {
   const relato: Any[] = st?.relato ?? [];
   const partidos: Any[] = panel?.partidos ?? [];
   const byK = useMemo(() => Object.fromEntries(partidos.map((p) => [p.k, p])), [partidos]);
-  const name = (k: string) => byK[k]?.nombre ?? "Otros";
+  const name = (k: string) => byK[k]?.nombre ?? k;
   const color = (k: string) => byK[k]?.color ?? C.grey;
 
   const sortedP = [...partidos].sort((a, b) => (b.p50 ?? 0) - (a.p50 ?? 0));
@@ -416,6 +437,24 @@ export default function EspecialNoche29N() {
   return (
     <Layout>
       <Helmet>
+        <title>La Noche Electoral 29-N · RepIndex</title>
+        <meta name="description" content={SHARE_DESCRIPTION} />
+        <meta property="og:title" content={SHARE_TITLE} />
+        <meta property="og:description" content={SHARE_DESCRIPTION} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://repindex.ai/especiales/elecciones/noche-29n" />
+        <meta property="og:image" content={SHARE_IMAGE} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:alt" content={SHARE_ALT} />
+        <meta property="og:locale" content="es_ES" />
+        <meta property="og:site_name" content="RepIndex.ai" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={SHARE_TITLE} />
+        <meta name="twitter:description" content={SHARE_DESCRIPTION} />
+        <meta name="twitter:image" content={SHARE_IMAGE} />
+        <meta name="twitter:image:alt" content={SHARE_ALT} />
         <link rel="canonical" href="https://repindex.ai/especiales/elecciones/noche-29n" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -518,6 +557,7 @@ export default function EspecialNoche29N() {
           <div className="elec-status">Última actualización: {updated ? madrid(updated) : "—"}{panel?.ts && <> · dato del panel {madrid(panel.ts)}</>}{hora && <> · hora {hora}</>}{err && <span style={{ color: C.red }}> · sin conexión, reintentando</span>}</div>
         </header>
         <CuentaAtras panel={panel} name={k => byK[k]?.nombre ?? k} go={go} />
+        <Compartir29N />
         <div ref={cintaRef} className="elec-cinta" onMouseEnter={() => { paused.current = true; }} onMouseLeave={() => { paused.current = false; }} onTouchStart={() => { paused.current = true; }} onTouchEnd={() => { paused.current = false; touchUntil.current = Date.now() + 10_000; }} onFocusCapture={() => { paused.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) paused.current = false; }}>
           <div className="elec-cinta-in">
             <span className="elec-cinta-lab" style={{ color: C.paper }}>{esHist || !realPills.length ? <>TITULARES</> : <><span className="elec-live-dot inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: "#d33" }} />EN DIRECTO</>}</span>
@@ -609,15 +649,16 @@ export default function EspecialNoche29N() {
                   <span className="flex items-center gap-1"><span style={{ display: "inline-block", width: 20, height: 10, background: C.rule }} /> Horquilla p10–p90</span>
                   {focusParty && <EditorialButton className="underline" onClick={() => setFocusParty(null)}>Quitar filtro ({name(focusParty)})</EditorialButton>}
                 </div>
+                {historicoOficial && sortedP.some(p => AREA_SUMAR.includes(p.k)) && <p className="text-xs mb-3" style={{ color: C.muted }}>{sortedP.filter(p => AREA_SUMAR.includes(p.k)).map(p => p.nombre ?? p.k).join(" / ")} · 2023: Sumar {resultado2023(historicoOficial)?.partidos.find(p => p.k === "SUMAR")?.escanos ?? "—"} (todos juntos)</p>}
                 <div className="space-y-2">
                   {sortedP.filter((p) => !focusParty || p.k === focusParty).map((p) => {
                     const x = (v: number) => `${Math.min(100, (v / maxScale) * 100)}%`;
                     return (
                       <div key={p.k} className="grid grid-cols-[88px_1fr_56px] md:grid-cols-[140px_1fr_80px] items-center gap-2">
-                        <div><EditorialButton className="text-left text-sm font-semibold truncate" onClick={() => setFocusParty(focusParty === p.k ? null : p.k)}>{p.nombre}</EditorialButton>{historicoOficial && <span className="block text-[11px] mt-1" style={{ color: C.muted, borderLeft: `1px solid ${C.ink}`, paddingLeft: 5 }}>{(() => { const antiguo = resultado2023(historicoOficial)?.partidos.find(v => v.k === familia2023(p.k)); return antiguo ? `2023: ${antiguo.escanos}` : "nuevo"; })()}</span>}</div>
+                        <div><EditorialButton className="text-left text-sm font-semibold truncate" onClick={() => setFocusParty(focusParty === p.k ? null : p.k)}>{p.nombre}</EditorialButton>{historicoOficial && <span className="block text-[11px] mt-1" style={{ color: C.muted, borderLeft: `1px solid ${C.ink}`, paddingLeft: 5 }}>{(() => { const esc = referenciaEscanos2023(p.k, historicoOficial); return AREA_SUMAR.includes(p.k) ? "2023: véase grupo Sumar" : esc == null ? "no se presentó en 2023" : p.k === "PP" ? `2023: ${esc} (PP 137 + UPN 1)` : `2023: ${esc}`; })()}</span>}</div>
                         <div className="relative h-7" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}>
-                          <div className="absolute top-0 bottom-0" style={{ left: x(p.p10), width: `calc(${x(p.p90)} - ${x(p.p10)})`, background: p.color, opacity: 0.25 }} />
-                          <div className="absolute top-0 bottom-0" style={{ left: x(p.p50), width: 4, marginLeft: -2, background: p.color }} title={`Proyección: ${p.p50}`} />
+                          <div className="absolute top-0 bottom-0" style={{ left: x(p.p10), width: `calc(${x(p.p90)} - ${x(p.p10)})`, background: color(p.k), opacity: 0.25 }} />
+                          <div className="absolute top-0 bottom-0" style={{ left: x(p.p50), width: 4, marginLeft: -2, background: color(p.k) }} title={`Proyección: ${p.p50}`} />
                           <div className="absolute" style={{ left: x(p.bruto ?? 0), top: "50%", width: 10, height: 10, marginLeft: -5, marginTop: -5, border: `2px solid ${C.ink}`, transform: "rotate(45deg)", background: "transparent" }} title={`Recuento oficial: ${p.bruto}`} />
                           <div className="absolute top-[-4px] bottom-[-4px]" style={{ left: x(176), width: 1, background: C.red }} />
                           <span className="absolute right-1 top-1 text-[10px]" style={{ color: C.muted }}>{p.p50} ({p.p10}–{p.p90}) · oficial {p.bruto}</span>
@@ -641,11 +682,11 @@ export default function EspecialNoche29N() {
                 {F.nota && <p className="text-xs italic mt-4" style={{ color: C.muted }}>{F.nota}</p>}
               </Section>); })()}
               <Section id="movilizacion" kicker="Participación" title="Quién está votando (sobre de las 18:30)">
-                {panel?.movilizacion ? (() => { const M = panel.movilizacion; const e = M.efecto ?? {}; const big = (l: string, v?: number | null) => v == null ? null : <div className="p-4 text-center" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}><div className="text-sm">{l}</div><div className="text-4xl" style={{ fontFamily: HEAD, color: v > 0 ? C.olive : v < 0 ? C.red : C.ink }}>{signed(v)} puntos</div></div>; const parts = ["PP", "PSOE", "VOX", "SUMAR", "OTR"].filter(k => e[k] != null); const mx = Math.max(1, ...parts.map(k => Math.abs(e[k]))); return <>
+                {panel?.movilizacion ? (() => { const M = panel.movilizacion; const e = M.efecto ?? {}; const big = (l: string, v?: number | null) => v == null ? null : <div className="p-4 text-center" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}><div className="text-sm">{l}</div><div className="text-4xl" style={{ fontFamily: HEAD, color: v > 0 ? C.olive : v < 0 ? C.red : C.ink }}>{signed(v)} puntos</div></div>; const parts = Object.keys(e).filter(k => !["DER", "IZQ"].includes(k) && typeof e[k] === "number"); const mx = Math.max(1, ...parts.map(k => Math.abs(e[k]))); return <>
                   {M.lectura && <p className="text-2xl sm:text-3xl text-center mb-6" style={{ fontFamily: SERIF }}>{M.lectura}</p>}
                   <div className="grid sm:grid-cols-2 gap-4 mb-4">{big("Derecha (PP + Vox)", e.DER)}{big("Izquierda (PSOE + Sumar)", e.IZQ)}</div>
                   {M.participacion26 != null && <p className="text-center mb-6">Participación a las {M.hora ?? "—"}: {num(M.participacion26)} %{M.participacion23 != null && ` (en 2023, ${num(M.participacion23)} %)`}</p>}
-                  <div className="space-y-2">{parts.map(k => <div key={k} className="flex items-center gap-2 text-sm"><span className="w-14 shrink-0 font-semibold">{k}</span><div className="flex-1 flex h-4"><div className="w-1/2 flex justify-end" style={{ borderRight: `1px solid ${C.ink}` }}>{e[k] < 0 && <div className="h-full" style={{ width: `${Math.abs(e[k]) / mx * 100}%`, background: color(k) }} />}</div><div className="w-1/2">{e[k] > 0 && <div className="h-full" style={{ width: `${e[k] / mx * 100}%`, background: color(k) }} />}</div></div><span className="w-14 text-right">{signed(e[k])}</span></div>)}</div>
+                  <div className="space-y-2">{parts.map(k => <div key={k} className="flex items-center gap-2 text-sm"><span className="w-28 shrink-0 font-semibold">{name(k)}</span><div className="flex-1 flex h-4"><div className="w-1/2 flex justify-end" style={{ borderRight: `1px solid ${C.ink}` }}>{e[k] < 0 && <div className="h-full" style={{ width: `${Math.abs(e[k]) / mx * 100}%`, background: color(k) }} />}</div><div className="w-1/2">{e[k] > 0 && <div className="h-full" style={{ width: `${e[k] / mx * 100}%`, background: color(k) }} />}</div></div><span className="w-14 text-right">{signed(e[k])}</span></div>)}</div>
                   <div className="text-xs mt-4 space-y-1" style={{ color: C.muted }}>{M.validacion && <p>{M.validacion}</p>}{M.nota && <p>{M.nota}</p>}{M.sha256 && <p className="break-all">Huella del sobre: <span className="font-mono">{M.sha256}</span></p>}</div>
                 </>; })() : st?.sobre2 ? <div className="p-6 text-center" style={{ background: "transparent", borderTop: `2px solid ${C.ink}`, borderBottom: `1px solid ${C.rule}` }}>
                   <p className="text-2xl" style={{ fontFamily: SERIF }}>Sobre sellado a las {madrid(st.sobre2.sellado_at)}. Se abre a las 21:00.</p>
@@ -735,7 +776,7 @@ export default function EspecialNoche29N() {
               </Section>
 
               {historia.length > 0 && <Section id="examen" kicker="Transparencia" title="El panel, a examen">
-                <div className="flex flex-wrap gap-2 mb-4" role="tablist">{EXAM_TABS.map(([k, l]) => <EditorialButton key={k} role="tab" aria-selected={examTab === k} className="rounded-full border px-3 py-1 text-sm" style={{ borderColor: examTab === k ? color(k) : C.rule, background: examTab === k ? color(k) : "transparent", color: examTab === k ? C.paper : C.ink }} onClick={() => setExamTab(k)}>{l}</EditorialButton>)}</div>
+                <div className="flex flex-wrap gap-2 mb-4" role="tablist">{(partidos.length ? partidos.map(p => [p.k, p.nombre ?? p.k]) : EXAM_TABS).map(([k, l]) => <EditorialButton key={k} role="tab" aria-selected={examTab === k} className="rounded-full border px-3 py-1 text-sm" style={{ borderColor: examTab === k ? color(k) : C.rule, background: examTab === k ? color(k) : "transparent", color: examTab === k ? C.paper : C.ink }} onClick={() => setExamTab(k)}>{l}</EditorialButton>)}</div>
                 {examen.frase && <p className="text-lg mb-3" style={{ fontFamily: SERIF }}>{examen.frase}</p>}
                 <div className="h-80"><ResponsiveContainer><ComposedChart data={examen.data}>
                   <CartesianGrid stroke={C.rule} strokeDasharray="2 4" />
@@ -768,7 +809,7 @@ export default function EspecialNoche29N() {
                         <tr style={{ borderBottom: `1px solid ${C.rule}` }}>
                           <td className="py-3 font-semibold"><EditorialButton className="text-left" onClick={() => setOpenProv(openProv === p.p ? null : p.p)} aria-expanded={openProv === p.p}>{openProv === p.p ? "▾" : "▸"} {p.nombre}</EditorialButton></td>
                           <td>{num(p.escrutado)} %</td><td>{pct(p.cerrado)}</td><td>{num(p.enJuego)}</td><td style={{ color: p.ultimo ? color(p.ultimo.winner) : C.muted }}>{p.ultimo ? name(p.ultimo.winner) : "—"}</td><td>{p.ultimo ? name(p.ultimo.runnerUp) : "—"}</td><td>{num(p.ultimo?.votesNeeded)}</td><td>{p.valorVoto == null ? "—" : `×${num(p.valorVoto)}`}</td>
-                          <td className="min-w-[180px]"><ChipsHistoricos resultado={resultado2023(historicoOficial, String(p.p))} historico={historicoOficial} /></td>
+                          <td className="min-w-[180px]"><ChipsHistoricos resultado={resultado2023(historicoOficial, String(p.p))} historico={historicoOficial} />{(() => { const antes = resultado2023(historicoOficial, String(p.p))?.ganador; const votos = panel?.votosProv?.[String(p.p)]; const entradas: [string, number][] = Array.isArray(votos) ? votos.map((v: Any) => [v.k, v.votos ?? v.v ?? 0]) : Object.entries(votos ?? {}); const ganador = entradas.filter(([k]) => !["BL", "OTROS"].includes(k)).sort((a, b) => b[1] - a[1])[0]; return antes === "SUMAR" && ganador && ganador[1] > 0 && mismaArea2023(ganador[0], antes) ? <span className="block text-xs">Misma área</span> : null; })()}</td>
                         </tr>
                         {openProv === p.p && <tr><td colSpan={9} className="p-3" style={{ background: "transparent", borderTop: `2px solid ${C.ink}` }}>
                           <div className="text-xs mb-2" style={{ color: C.muted }}>{num(p.escanos)} escaños{p.votosPorEscano != null && <> · {num(p.votosPorEscano)} votos por escaño</>}{p.ultimo && <> · persigue: {name(p.ultimo.runnerUp)}</>}</div>
@@ -875,7 +916,7 @@ export default function EspecialNoche29N() {
                 <div className="overflow-x-auto"><table className="w-full text-sm">
                   <thead><tr className="text-left" style={{ borderBottom: `2px solid ${C.ink}` }}><th className="py-2">Partido</th><th className="text-right">Proyección</th>{(panel.cotejos ?? []).map((c: Any) => <th key={c.b} className="text-right">{c.nombre}</th>)}</tr></thead>
                   <tbody>{sortedP.map((p) => (
-                    <tr key={p.k} style={{ borderBottom: `1px solid ${C.rule}` }}><td className="py-1" style={{ color: p.color }}>{p.nombre}</td><td className="text-right">{p.p50}</td>{(panel.cotejos ?? []).map((c: Any) => <td key={c.b} className="text-right">{p.cotejos?.[c.b] ?? "—"}</td>)}</tr>
+                    <tr key={p.k} style={{ borderBottom: `1px solid ${C.rule}` }}><td className="py-1" style={{ color: color(p.k) }}>{p.nombre}</td><td className="text-right">{p.p50}</td>{(panel.cotejos ?? []).map((c: Any) => <td key={c.b} className="text-right">{p.cotejos?.[c.b] ?? "—"}</td>)}</tr>
                   ))}</tbody>
                 </table></div>
               </Section>
