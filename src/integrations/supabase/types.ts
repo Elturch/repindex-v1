@@ -1187,6 +1187,45 @@ export type Database = {
         }
         Relationships: []
       }
+      elec29n_acierto_ref: {
+        Row: {
+          fa: number | null
+          fecha: string | null
+          fuente: string | null
+          id: number
+          pp: number | null
+          psoe: number | null
+          quien: string
+          tipo: string
+          url: string | null
+          vox: number | null
+        }
+        Insert: {
+          fa?: number | null
+          fecha?: string | null
+          fuente?: string | null
+          id?: number
+          pp?: number | null
+          psoe?: number | null
+          quien: string
+          tipo?: string
+          url?: string | null
+          vox?: number | null
+        }
+        Update: {
+          fa?: number | null
+          fecha?: string | null
+          fuente?: string | null
+          id?: number
+          pp?: number | null
+          psoe?: number | null
+          quien?: string
+          tipo?: string
+          url?: string | null
+          vox?: number | null
+        }
+        Relationships: []
+      }
       elec29n_apuesta: {
         Row: {
           contenido_texto: string
@@ -6227,6 +6266,7 @@ export type Database = {
         Args: { p_ttl_seconds?: number }
         Returns: number
       }
+      elec29n_acierto: { Args: never; Returns: Json }
       elec29n_apuesta_publica: { Args: never; Returns: Json }
       elec29n_censo_cargar: {
         Args: { p_filas: Json; p_token: string }
@@ -6235,6 +6275,10 @@ export type Database = {
       elec29n_censo_filas: { Args: never; Returns: Json }
       elec29n_censo_publico: { Args: never; Returns: Json }
       elec29n_feed_publico: { Args: never; Returns: Json }
+      elec29n_oficial_set: {
+        Args: { p_datos: Json; p_token: string }
+        Returns: undefined
+      }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
       elec29n_visita_ping: {
         Args: { p_movil?: boolean; p_pagina?: string; p_sid: string }
