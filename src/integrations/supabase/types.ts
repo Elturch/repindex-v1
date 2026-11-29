@@ -6280,6 +6280,11 @@ export type Database = {
         Returns: undefined
       }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
+      elec29n_senado_publico: { Args: never; Returns: Json }
+      elec29n_senado_set: {
+        Args: { p_datos: Json; p_token: string }
+        Returns: undefined
+      }
       elec29n_visita_ping: {
         Args: { p_movil?: boolean; p_pagina?: string; p_sid: string }
         Returns: undefined
