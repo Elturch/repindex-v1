@@ -45,5 +45,5 @@ export function Visitas29N() {
     };
   }, []);
   if (!totales) return null;
-  return <div className="overflow-x-auto px-2 pb-2 text-center"><p className="whitespace-nowrap" style={{ fontFamily: "var(--sans)", fontSize: 13, color: "var(--muted)" }}>{formatoVisitas(totales.visitas)} visitas · {tiempoLectura(totales.minutos)} de lectura · {formatoVisitas(totales.ahora)} leyendo ahora</p></div>;
+  return <div className="overflow-x-auto px-2 pb-2 text-center"><p className="whitespace-nowrap" style={{ fontFamily: "var(--sans)", fontSize: 13, color: "var(--muted)" }}>{formatoVisitas(totales.visitas)} {totales.visitas === 1 ? "visita" : "visitas"} · {tiempoLectura(totales.minutos)} de lectura · {formatoVisitas(totales.ahora)} leyendo ahora</p></div>;
 }
