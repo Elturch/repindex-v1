@@ -1232,6 +1232,39 @@ export type Database = {
         }
         Relationships: []
       }
+      elec29n_feed: {
+        Row: {
+          cotejo: string
+          creado: string
+          fuentes: Json
+          hora: string
+          id: number
+          tipo: string
+          titular: string
+          visible: boolean
+        }
+        Insert: {
+          cotejo: string
+          creado?: string
+          fuentes: Json
+          hora: string
+          id?: number
+          tipo?: string
+          titular: string
+          visible?: boolean
+        }
+        Update: {
+          cotejo?: string
+          creado?: string
+          fuentes?: Json
+          hora?: string
+          id?: number
+          tipo?: string
+          titular?: string
+          visible?: boolean
+        }
+        Relationships: []
+      }
       elec29n_live: {
         Row: {
           bl: number | null
@@ -6162,6 +6195,7 @@ export type Database = {
         Returns: number
       }
       elec29n_apuesta_publica: { Args: never; Returns: Json }
+      elec29n_feed_publico: { Args: never; Returns: Json }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
       elec29n_visita_ping: {
         Args: { p_movil?: boolean; p_pagina?: string; p_sid: string }
