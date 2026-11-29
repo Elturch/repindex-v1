@@ -6232,6 +6232,7 @@ export type Database = {
         Args: { p_filas: Json; p_token: string }
         Returns: number
       }
+      elec29n_censo_filas: { Args: never; Returns: Json }
       elec29n_censo_publico: { Args: never; Returns: Json }
       elec29n_feed_publico: { Args: never; Returns: Json }
       elec29n_sello_publico: { Args: { p_tipo: string }; Returns: Json }
