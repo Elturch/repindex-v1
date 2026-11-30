@@ -1286,6 +1286,21 @@ export type Database = {
         }
         Relationships: []
       }
+      elec29n_conclusion_muni: {
+        Row: {
+          d: Json
+          ine: string
+        }
+        Insert: {
+          d: Json
+          ine: string
+        }
+        Update: {
+          d?: Json
+          ine?: string
+        }
+        Relationships: []
+      }
       elec29n_config: {
         Row: {
           k: string
@@ -1334,6 +1349,30 @@ export type Database = {
           tipo?: string
           titular?: string
           visible?: boolean
+        }
+        Relationships: []
+      }
+      elec29n_foto_final: {
+        Row: {
+          data: Json | null
+          etiqueta: string | null
+          id: number
+          nivel: string | null
+          ts: string | null
+        }
+        Insert: {
+          data?: Json | null
+          etiqueta?: string | null
+          id?: number
+          nivel?: string | null
+          ts?: string | null
+        }
+        Update: {
+          data?: Json | null
+          etiqueta?: string | null
+          id?: number
+          nivel?: string | null
+          ts?: string | null
         }
         Relationships: []
       }
@@ -6274,6 +6313,16 @@ export type Database = {
       }
       elec29n_censo_filas: { Args: never; Returns: Json }
       elec29n_censo_publico: { Args: never; Returns: Json }
+      elec29n_conclusion_filas: { Args: never; Returns: Json[] }
+      elec29n_conclusion_publico: { Args: never; Returns: Json }
+      elec29n_conclusion_set: {
+        Args: { p_datos: Json; p_munis?: Json; p_token: string }
+        Returns: number
+      }
+      elec29n_export_foto: {
+        Args: { p_nivel: string; p_token: string }
+        Returns: Json
+      }
       elec29n_feed_publico: { Args: never; Returns: Json }
       elec29n_oficial_set: {
         Args: { p_datos: Json; p_token: string }
