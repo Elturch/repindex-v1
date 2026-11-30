@@ -7,6 +7,7 @@ import { BarraEspeciales29N } from "@/components/especiales/BarraEspeciales29N";
 import { Visitas29N } from "@/components/especiales/Visitas29N";
 import { FeedJornada29N, FuentesJornada, ordenarTitulares, useFeedJornada29N, type TitularJornada } from "@/components/especiales/FeedJornada29N";
 import { Censo29N } from "@/components/especiales/Censo29N";
+import { Conclusion29N } from "@/components/especiales/Conclusion29N";
 import { Acierto29N } from "@/components/especiales/Acierto29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
@@ -110,6 +111,7 @@ const DISTINTO: [string, string, string][] = [
   ["Nos examinamos en público", "Cómo se movió nuestra proyección frente al recuento y frente al resultado final.", "examen"],
 ];
 const VIEWS: { id: string; group: string; label: string; lede: string; secs: string[] }[] = [
+  { id: "conclusion", group: "Resultado", label: "Qué pasó", lede: "La conclusión del 29-N municipio a municipio, con datos oficiales, y cómo quedó nuestro pronóstico sellado entre las grandes encuestadoras.", secs: ["conclusion"] },
   { id: "ahora", group: "Resultado", label: "Ahora", lede: "Lo que dice el recuento sobre el resultado final, con su margen y lo que ya es seguro.", secs: ["arriba", "mapa-ahora", "rangos", "certezas"] },
   { id: "mayorias", group: "Resultado", label: "Mayorías", lede: "Quién puede sumar 176 y a cuántos votos está cada mayoría.", secs: ["poder", "reparto"] },
   { id: "provincias", group: "Resultado", label: "Provincias", lede: "Provincia a provincia: lo contado, lo proyectado, el último escaño y el voto del exterior.", secs: ["mapa-provincias", "alambre", "cera"] },
@@ -188,6 +190,7 @@ function SinPanelVista({ view, historico, sello, distinto, metodo }: { view: (ty
       <div className="elec-viewhead"><div className="elec-crumb">{view.group} › {view.label}</div><h2 className="mt-1">{view.label}</h2><p className="lede">{view.lede}</p></div>
       {view.id === "distinto" && distinto}
       {view.id === "metodo" && metodo}
+      {view.id === "conclusion" && <Section id="conclusion" kicker="Conclusión" title="Qué pasó el 29-N"><Conclusion29N /></Section>}
       {view.id === "censo" && <Section id="censo" kicker="Censo" title="El faro de la incógnita"><Censo29N /></Section>}
       {view.id === "apuesta" && <Section id="apuesta" title="La apuesta sellada">
         {sello?.sha256 ? <div className="p-6 text-center" style={{ borderTop: `2px solid ${C.ink}`, borderBottom: `1px solid ${C.rule}` }}>
@@ -423,7 +426,7 @@ export default function EspecialNoche29N() {
   const hora: string | undefined = undefined;
   const reparto: Any = panel?.reparto;
   const tamano: Any = panel?.tamano;
-  const sectionOn: Record<string, boolean> = { rangos: true, certezas: !!panel?.certezas, pendiente: !!panel?.pendiente, reparto: !!reparto, poder: !!panel?.poder, porque: !!panel?.porque, tamano: !!tamano, faros: !!panel?.faros, censo: true, movilizacion: true, relato: true, cera: true, examen: historia.length > 0 };
+  const sectionOn: Record<string, boolean> = { rangos: true, certezas: !!panel?.certezas, pendiente: !!panel?.pendiente, reparto: !!reparto, poder: !!panel?.poder, porque: !!panel?.porque, tamano: !!tamano, faros: !!panel?.faros, censo: true, conclusion: true, movilizacion: true, relato: true, cera: true, examen: historia.length > 0 };
   const examen = (() => {
     const data = historia.filter(h => h.esc != null && h.p?.[examTab]).map(h => { const v = h.p[examTab]; return { esc: h.esc, band: [v[0], v[2]], p50: v[1], bruto: v[3] }; });
     const last = data[data.length - 1];
@@ -432,8 +435,8 @@ export default function EspecialNoche29N() {
     const frase = ref ? `Con el ${miles(ref.esc)} % escrutado, la proyección decía ${miles(ref.p50)} y el recuento ${miles(ref.bruto)}${final != null ? `; el resultado fue ${miles(final)}` : ""}` : "";
     return { data, final, frase };
   })();
-  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado || !!senOf?.reparto?.length, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
-  const curView = panel?.vacio && !vistaHistorica && view !== "censo" ? VIEWS[0] : VIEWS.find(v => v.id === view) ?? VIEWS[0];
+  const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado || !!senOf?.reparto?.length, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, conclusion: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
+  const curView = panel?.vacio && !vistaHistorica && view !== "censo" && view !== "conclusion" ? VIEWS.find(v => v.id === "ahora")! : VIEWS.find(v => v.id === view) ?? VIEWS.find(v => v.id === "ahora")!;
   for (const id of ["historia", "mapa-historico", "provincia-historia"]) viewHas[id] = !!historicoOficial;
   const realPills = panel?.vacio ? [] : pastillas;
   type TitularCinta = Pastilla & { origen?: "feed" | "historico"; jornada?: TitularJornada };
@@ -491,7 +494,7 @@ export default function EspecialNoche29N() {
             </details>
           </section>
   );
-  const sinPanelVista = !panel && ["distinto", "metodo", "apuesta", "territorio", "censo"].includes(curView.id);
+  const sinPanelVista = !panel && ["distinto", "metodo", "apuesta", "territorio", "censo", "conclusion"].includes(curView.id);
   return (
     <Layout>
       <Helmet>
@@ -657,6 +660,7 @@ export default function EspecialNoche29N() {
           ) : (
             <div className="elec-views">
               {!panel?.vacio && <div className="elec-viewhead" style={{ order: 0 }}><div className="elec-crumb">{curView.group} › {curView.label}</div><h2 className="mt-1">{curView.label}</h2><p className="lede">{curView.lede}</p></div>}
+              <Section id="conclusion" kicker="Conclusión" title="Qué pasó el 29-N"><Conclusion29N /></Section>
               <Section id="censo" kicker="Censo" title="El faro de la incógnita"><Censo29N /></Section>
               {/* A. GOLPE */}
               <section id="arriba" data-sec="arriba" className="elec-section relative overflow-hidden py-8 text-center">
