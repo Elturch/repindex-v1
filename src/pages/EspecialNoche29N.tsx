@@ -132,7 +132,7 @@ const VIEWS: { id: string; group: string; label: string; lede: string; secs: str
 ];
 const GROUPS = [...new Set(VIEWS.map(v => v.group))];
 const VIEW_OF: Record<string, string> = Object.fromEntries(VIEWS.flatMap(v => v.secs.map(sec => [sec, v.id])));
-const viewFor = (id: string) => VIEWS.some(v => v.id === id) ? id : VIEW_OF[id] ?? "ahora";
+const viewFor = (id: string) => VIEWS.some(v => v.id === id) ? id : VIEW_OF[id] ?? "conclusion";
 const EXAM_TABS: [string, string][] = [["PP", "PP"], ["PSOE", "PSOE"], ["VOX", "Vox"], ["SUMAR", "Sumar"]];
 
 function Section({ id, title, kicker, children }: { id: string; title: string; kicker?: string; children: React.ReactNode }) {
@@ -271,7 +271,7 @@ export default function EspecialNoche29N() {
   const [allProv, setAllProv] = useState(false);
   const [focusParty, setFocusParty] = useState<string | null>(null);
   const hashInicial = useRef(decodeURIComponent(window.location.hash.slice(1)));
-  const [view, setView] = useState(() => hashInicial.current ? viewFor(hashInicial.current) : "historia");
+  const [view, setView] = useState(() => hashInicial.current ? viewFor(hashInicial.current) : "conclusion");
   const [titularesHist, setTitularesHist] = useState<{ fuente?: string; titulares: { texto: string; ancla: string }[] } | null>(null);
   useEffect(() => { let a = true; fetch("/especiales/elecciones/titulares-historico.json").then(r => r.ok ? r.json() : null).then(j => { if (a && j?.titulares) setTitularesHist(j); }).catch(() => {}); return () => { a = false; }; }, []);
   const [selloApuesta, setSelloApuesta] = useState<{ sha256?: string; sellado_at?: string } | null>(null);
@@ -371,7 +371,6 @@ export default function EspecialNoche29N() {
 
   const panel = st?.panel ?? null;
   const hayPanel = !!panel;
-  useEffect(() => { if (hayPanel && !hashInicial.current && view === "historia" && !window.location.hash) setView("ahora"); }, [hayPanel]); // eslint-disable-line react-hooks/exhaustive-deps
   const vistaHistorica = ["historia", "mapa-historico", "provincia-historia"].includes(view);
   const abrirHistoriaProvincia = (p: string) => { setProvinciaHistoria(p); if (view !== "provincia-historia") openView("provincia-historia"); };
   const historia: Any[] = st?.historia ?? [];
@@ -436,7 +435,7 @@ export default function EspecialNoche29N() {
     return { data, final, frase };
   })();
   const viewHas: Record<string, boolean> = { ahora: true, mayorias: !!panel?.poder || !!reparto, provincias: provs.length > 0 || !!panel?.cera, senado: !!panel?.senado || !!senOf?.reparto?.length, pendiente: !!panel?.pendiente || !!panel?.porque, "votos-escanos": !!reparto && (reparto.votosSinEscanoPct != null || reparto.partidos?.length > 0), territorio: !!tamano || !!panel?.faros || !panel, censo: true, conclusion: true, movilizacion: !!panel?.movilizacion || !!st?.sobre2, noche: chartData.length > 0 || historia.length > 0, relato: relato.length > 0, apuesta: !!panel?.apuesta || !panel, distinto: true, metodo: true };
-  const curView = panel?.vacio && !vistaHistorica && view !== "censo" && view !== "conclusion" ? VIEWS.find(v => v.id === "ahora")! : VIEWS.find(v => v.id === view) ?? VIEWS.find(v => v.id === "ahora")!;
+  const curView = panel?.vacio && !vistaHistorica && view !== "censo" && view !== "conclusion" ? VIEWS.find(v => v.id === "conclusion")! : VIEWS.find(v => v.id === view) ?? VIEWS.find(v => v.id === "conclusion")!;
   for (const id of ["historia", "mapa-historico", "provincia-historia"]) viewHas[id] = !!historicoOficial;
   const realPills = panel?.vacio ? [] : pastillas;
   type TitularCinta = Pastilla & { origen?: "feed" | "historico"; jornada?: TitularJornada };
