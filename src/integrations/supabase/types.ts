@@ -6313,7 +6313,7 @@ export type Database = {
       }
       elec29n_censo_filas: { Args: never; Returns: Json }
       elec29n_censo_publico: { Args: never; Returns: Json }
-      elec29n_conclusion_filas: { Args: never; Returns: Json[] }
+      elec29n_conclusion_filas: { Args: never; Returns: Json }
       elec29n_conclusion_publico: { Args: never; Returns: Json }
       elec29n_conclusion_set: {
         Args: { p_datos: Json; p_munis?: Json; p_token: string }
