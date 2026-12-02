@@ -21,7 +21,7 @@ import {
 export const ELEC29N_STATE_URL = "https://jzkjykmrwisijiqlwuua.supabase.co/functions/v1/elec29n?op=state";
 const REFRESH_MS = 20_000;
 const SHARE_URL = "https://repindex.ai/29n/";
-const SHARE_TITLE = "La Noche Electoral · 29-N en directo";
+const SHARE_TITLE = "La Noche Electoral · 29-N";
 const SHARE_DESCRIPTION = "Escaños en juego provincia a provincia y a qué hora estará decidido, con los datos oficiales del Ministerio del Interior. Primeros resultados a las 21:00. Pronóstico sellado: ¿acertamos?";
 const SHARE_IMAGE = "https://repindex.ai/especiales/elecciones/og-noche-29n.png";
 const SHARE_ALT = "La Noche Electoral 29-N de RepIndex: escaños en juego provincia a provincia. Primeros resultados oficiales a las 21:00.";
@@ -1036,7 +1036,7 @@ export default function EspecialNoche29N() {
           )}
         </main>
         {panel && !panel.vacio && feed.length > 0 && <details className="elec-jornada-desplegable">
-          <summary>La jornada, en directo · {feed.length} titulares de hoy</summary>
+          <summary>La jornada, minuto a minuto · {feed.length} titulares</summary>
           <FeedJornada29N feed={feed} />
         </details>}
       </div>

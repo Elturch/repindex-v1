@@ -46,7 +46,7 @@ export function FeedJornada29N({ feed }: { feed: TitularJornada[] }) {
   const [todos, setTodos] = useState(false);
   if (!feed.length) return null;
   return <section className="elec-jornada" aria-labelledby="jornada-titulo">
-    <h2 id="jornada-titulo">La jornada, en directo</h2>
+    <h2 id="jornada-titulo">La jornada, minuto a minuto</h2>
     <ol className="elec-jornada-lista">{titularesVisibles(feed, todos).map(t => <li key={t.id}>
       <time className="elec-jornada-hora" dateTime={t.hora}>{horaJornada(t.hora)}</time>
       <div className="min-w-0">
