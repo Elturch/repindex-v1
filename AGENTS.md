@@ -7,3 +7,4 @@
 - Keep current party keys intact in historical projections; apply historical family equivalence only through shared comparison helpers to avoid attributing an old coalition's seats to an individual successor.
 - Election-night visit telemetry lives in `Visitas29N`: use only the existing ping/totals RPCs, a tab-scoped session ID and visibility-gated heartbeats; exclude local and Lovable preview hosts so verification cannot inflate real visits.
 - Load the public election-day feed once through `useFeedJornada29N`, polling its existing RPC every minute and sharing the result between the journal and ticker; hide it on failure so both surfaces stay consistent without invented fallback data.
+- Keep the supplied election-night timeline component verbatim and share its single section through each view's `secs` list — why: preserve the supplied source and avoid duplicate charts.

@@ -8,6 +8,7 @@ import { Visitas29N } from "@/components/especiales/Visitas29N";
 import { FeedJornada29N, FuentesJornada, ordenarTitulares, useFeedJornada29N, type TitularJornada } from "@/components/especiales/FeedJornada29N";
 import { Censo29N } from "@/components/especiales/Censo29N";
 import { Conclusion29N } from "@/components/especiales/Conclusion29N";
+import { NocheTimeline29N } from "@/components/especiales/NocheTimeline29N";
 import { Acierto29N } from "@/components/especiales/Acierto29N";
 import { cuentaAtras, peninsulaCerrada } from "@/components/especiales/cuentaAtras";
 import { MapaEspana } from "@/components/especiales/MapaEspana";
@@ -111,7 +112,7 @@ const DISTINTO: [string, string, string][] = [
   ["Nos examinamos en público", "Cómo se movió nuestra proyección frente al recuento y frente al resultado final.", "examen"],
 ];
 const VIEWS: { id: string; group: string; label: string; lede: string; secs: string[] }[] = [
-  { id: "conclusion", group: "Resultado", label: "Qué pasó", lede: "La conclusión del 29-N municipio a municipio, con datos oficiales, y cómo quedó nuestro pronóstico sellado entre las grandes encuestadoras.", secs: ["conclusion"] },
+  { id: "conclusion", group: "Resultado", label: "Qué pasó", lede: "La conclusión del 29-N municipio a municipio, con datos oficiales, y cómo quedó nuestro pronóstico sellado entre las grandes encuestadoras.", secs: ["conclusion", "construccion"] },
   { id: "ahora", group: "Resultado", label: "Ahora", lede: "Lo que dice el recuento sobre el resultado final, con su margen y lo que ya es seguro.", secs: ["arriba", "mapa-ahora", "rangos", "certezas"] },
   { id: "mayorias", group: "Resultado", label: "Mayorías", lede: "Quién puede sumar 176 y a cuántos votos está cada mayoría.", secs: ["poder", "reparto"] },
   { id: "provincias", group: "Resultado", label: "Provincias", lede: "Provincia a provincia: lo contado, lo proyectado, el último escaño y el voto del exterior.", secs: ["mapa-provincias", "alambre", "cera"] },
@@ -124,7 +125,7 @@ const VIEWS: { id: string; group: string; label: string; lede: string; secs: str
   { id: "territorio", group: "Por qué", label: "Territorio", lede: "Dónde ha cambiado el voto y qué dicen los pueblos faro.", secs: ["mapa-territorio", "tamano", "faros"] },
   { id: "censo", group: "Por qué", label: "El censo", lede: "Dónde hay más electores que en 2023 y qué municipios han crecido de forma llamativa: el faro de la incógnita.", secs: ["censo"] },
   { id: "movilizacion", group: "Por qué", label: "Quién vota", lede: "Qué electorados están acudiendo más a las urnas.", secs: ["movilizacion"] },
-  { id: "noche", group: "La noche", label: "Minuto a minuto", lede: "Cómo se ha movido la proyección durante la noche.", secs: ["noche", "examen"] },
+  { id: "noche", group: "La noche", label: "Minuto a minuto", lede: "Cómo se ha movido la proyección durante la noche.", secs: ["construccion", "noche", "examen"] },
   { id: "relato", group: "La noche", label: "Lo que se dice", lede: "Lo que se dice en antena contrastado con el dato de ese minuto.", secs: ["relato"] },
   { id: "apuesta", group: "La noche", label: "La apuesta", lede: "La predicción sellada frente al recuento.", secs: ["apuesta"] },
   { id: "distinto", group: "Método", label: "Por qué este panel", lede: "Lo que este panel ve y los demás no.", secs: ["distinto"] },
@@ -674,6 +675,7 @@ export default function EspecialNoche29N() {
             <div className="elec-views">
               {!panel?.vacio && <div className="elec-viewhead" style={{ order: 0 }}><div className="elec-crumb">{curView.group} › {curView.label}</div><h2 className="mt-1">{curView.label}</h2><p className="lede">{curView.lede}</p></div>}
               <Section id="conclusion" kicker="Conclusión" title="Qué pasó el 29-N"><Conclusion29N /></Section>
+              {historia.length > 0 && <Section id="construccion" kicker="Cómo se construyó" title="La noche, hora a hora"><NocheTimeline29N historia={historia} color={color} name={name} sumas={panel?.sumas} /></Section>}
               <Section id="censo" kicker="Censo" title="El faro de la incógnita"><Censo29N /></Section>
               {/* A. GOLPE */}
               <section id="arriba" data-sec="arriba" className="elec-section relative overflow-hidden py-8 text-center">
