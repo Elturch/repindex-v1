@@ -370,6 +370,9 @@ export default function EspecialNoche29N() {
   }, []);
 
   const panel = st?.panel ?? null;
+  // Cierre del escrutinio: primer momento del historial en que se llega al 100 % escrutado.
+  const cierreTs: string | null = (() => { const h = (st as Any)?.historia as Any[] | undefined; const c = Array.isArray(h) ? h.find((x: Any) => Number(x?.esc) >= 100) : null; return c?.ts ?? null; })();
+  const cierreEnvio: string | null = typeof (panel as Any)?.fuente === "string" ? ((panel as Any).fuente.match(/env[ií]o\s+(\d+)/i)?.[1] ?? null) : null;
   const hayPanel = !!panel;
   const vistaHistorica = ["historia", "mapa-historico", "provincia-historia"].includes(view);
   const abrirHistoriaProvincia = (p: string) => { setProvinciaHistoria(p); if (view !== "provincia-historia") openView("provincia-historia"); };
@@ -540,6 +543,10 @@ export default function EspecialNoche29N() {
           .elec-page .masthead .dateline { display:flex; justify-content:space-between; gap:12px; font:600 12px var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--ink); padding-bottom:8px; }
           .elec-page .masthead h1 { font-family:var(--head); font-weight:700; font-size:clamp(30px,5.2vw,56px); letter-spacing:-.01em; margin:12px 0 6px; line-height:1; }
           .elec-page .masthead .sub { font:italic 15px var(--serif); color:var(--ink2); margin-bottom:12px; }
+          .elec-page .elec-sello { display:inline-block; margin:4px auto 10px; padding:10px 22px 9px; border:3px double var(--ink); transform:rotate(-1.2deg); background:var(--paper); max-width:760px; }
+          .elec-page .elec-sello-t { font:800 clamp(18px,2.6vw,26px) var(--sans); letter-spacing:.08em; text-transform:uppercase; }
+          .elec-page .elec-sello-d { font:600 12px var(--sans); letter-spacing:.04em; color:var(--ink2); margin-top:4px; }
+          .elec-page .elec-sello-n { font:italic 13px var(--serif); color:var(--muted); margin-top:4px; }
           .elec-page .elec-status { font:400 11px var(--sans); color:var(--muted); margin:-4px 0 12px; }
           .elec-page .elec-top { background:var(--paper); color:var(--ink); border-top:3px double var(--ink); border-bottom:1px solid var(--ink); }
           .elec-page .elec-top .bar { max-width:1180px; margin:0 auto; padding:0 18px; display:flex; align-items:center; }
@@ -627,7 +634,14 @@ export default function EspecialNoche29N() {
           <div className="dateline"><span>Domingo, 29 de noviembre de 2026</span><span>Un análisis del equipo de RepIndex.ai</span><span>Madrid</span></div>
           <h1>La Noche Electoral</h1>
           <div className="sub">Elecciones generales 29-N · proyección en directo con los datos oficiales del Ministerio del Interior</div>
-          <div className="elec-status">Última actualización: {updated ? madrid(updated) : "—"}{panel?.ts && <> · dato del panel {madrid(panel.ts)}</>}{hora && <> · hora {hora}</>}{err && <span style={{ color: C.red }}> · sin conexión, reintentando</span>}</div>
+          {cierreTs ? (
+            <div className="elec-sello" role="status">
+              <div className="elec-sello-t">Escrutinio cerrado a las {madrid(cierreTs)}</div>
+              <div className="elec-sello-d">{new Date(cierreTs).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long" })} · 100 % de las mesas{cierreEnvio ? ` · último envío del Ministerio del Interior (n.º ${cierreEnvio})` : " · último envío del Ministerio del Interior"} · desde entonces no ha habido cambios</div>
+              <div className="elec-sello-n">Es el escrutinio provisional de la noche. Falta sumar el voto del exterior (CERA), que se cuenta el viernes 4 de diciembre.</div>
+            </div>
+          ) : null}
+          <div className="elec-status">{cierreTs ? "Comprobado por última vez" : "Última actualización"}: {updated ? madrid(updated) : "—"}{!cierreTs && panel?.ts && <> · dato del panel {madrid(panel.ts)}</>}{hora && <> · hora {hora}</>}{err && <span style={{ color: C.red }}> · sin conexión, reintentando</span>}</div>
         </header>
         <CuentaAtras panel={panel} name={k => byK[k]?.nombre ?? k} go={go} />
         <Compartir29N />
